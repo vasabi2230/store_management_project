@@ -43,7 +43,7 @@
                         </div>
                         <div class="col-md-2">
                             <label class="form-label fw-semibold">Return NO</label>
-                            <input type="text" class="form-control" value="{{ }}" />
+                             <input type="text" class="form-control" value="{{ $nextReferenceNo }}" readonly />
                         </div>
                         <div class="col-md-4">
                             <label class="form-label fw-semibold">Customer</label>
@@ -69,7 +69,7 @@
                 </div>
             </div>
 
-            <div class="card mb-3 border-0 shadow-sm">
+            <div class="card mb-5 border-0 shadow-sm">
                 <div class="table-responsive">
                     <table class="mb-0 table align-middle">
                         <thead class="table-light">
@@ -127,16 +127,19 @@
                     </table>
                 </div>
             </div>
-            <div class="row g-3 mb-3">
-                <div class="col-md-4">
-                    <label class="form-label fw-semibold">Note</label>
-                    <textarea
-                        type="text"
-                        name="note"
-                        class="form-control"
-                        value="{{ old('note') }}"
-                        placeholder="Why was it returned? (optional)"
-                    ></textarea>
+            <div class="card row g-3 mb-3">
+                <div class="card-body">
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Note</label>
+                        <textarea
+                            style="height: 100px"
+                            type="text"
+                            name="note"
+                            class="form-control"
+                            value="{{ old('note') }}"
+                            placeholder="Why was it returned? (optional)"
+                        ></textarea>
+                    </div>
                 </div>
             </div>
             <div class="d-flex gap-2">

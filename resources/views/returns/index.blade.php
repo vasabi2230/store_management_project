@@ -112,28 +112,71 @@
         </style>
     @endpush
     <div class="card mb-3 border-0 shadow-sm" style="border-radius: 0.5rem">
-    <div class="card-header d-flex justify-content-between align-items-center">
-        <div>
-            <h3 class="fw-bold text-dark mb-0">Sale Returns</h3>
-            <span class="text-muted small">Goods that customers brought back. The stock is added back automatically.</span>
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <div>
+                <h3 class="fw-bold text-dark mb-0">Sale Returns</h3>
+                <span class="text-muted small">Goods that customers brought back. The stock is added back automatically.</span>
+            </div>
+            <div class="d-flex align-items-center gap-3">
+                <div class="dropdown">
+                    <button 
+                    class="btn btn-outline-secondary btn-sm dropdown-toggle"
+                    data-bs-toggle="dropdown"
+                    type="button">
+                        <i class="fa-solid fa-bolt me-1"></i> Action
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        {{-- <li>   
+                            <a href="{{ route('sale-returns.create') }}" class="dropdown-item">
+                            <i class="fa-solid fa-plus me-1"></i> New Return
+                            </a>
+                        </li> --}}
+                        <li><a href="" class="dropdown-item"><i class="fa-solid fa-file-lines me-2"></i>Export To Excel File</a></li>
+                    </ul>
+                    </div>
+                <button
+                    class="menu-toggle btn btn-outline-secondary btn-sm"
+                    data-bs-toggle="collapse"
+                    data-bs-target="#filterPanel"
+                    type="button">
+                    <i class="fa-solid fa-sliders me-1"></i>
+                    <i class="bi bi-chevron-down chevron"></i>
+                </button>
+            </div>
         </div>
-        <div class="d-flex align-center g-3">
-            <button 
-            class="btn btn-outline-secondary btn-sm dropdown-toggle"
-            data-bs-toggle="dropdown"
-            type="button">
-                <i class="fa-solid fa-bolt me-1"></i> Action
-            </button>
-            <ul class="dropdown-menu dropdown-menu-end">
-                {{-- <li>   
-                    <a href="{{ route('sale-returns.create') }}" class="dropdown-item">
-                     <i class="fa-solid fa-plus me-1"></i> New Return
-                    </a>
-                </li> --}}
-                <li><a href="" class="dropdown-item"><i class="fa-solid fa-file-lines me-2"></i>Export To Excel File</a></li>
-            </ul>
+        <div class="collapse" id="filterPanel">
+            <div class="card-body">
+                <form action="{{route('sale-returns.index')}}" method="get">
+                      <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label for="customer_id" class="form-label fw-semibold">Customer</label>
+                            <select name="customer_id" class="form-select js-example-basic-single form-control">
+                                <option value="">Select Customer</option>
+                                @foreach ($customers as $customer)
+                                    <option
+                                        value="{{ $customer->id }}"
+                                        {{ request('customer_id') == $customer->id ? 'selected' : '' }}
+                                    >
+                                        {{ $customer->name }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                      </div>
+                            <div class="d-flex mt-4 gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fa-solid fa-magnifying-glass me-1"></i> Submit
+                        </button>
+                        <a
+                            href="{{ route('sale-returns.index', ['per_page' => request('per_page', 10)]) }}"
+                            class="btn btn-outline-secondary"
+                        >
+                            <i class="fa-solid fa-rotate-left me-1"></i> Reset
+                        </a>
+                    </div>
+                </form>
+            </div>
         </div>
-    </div>
     </div>
     @if (session('error'))
         <div class="alert alert-danger alert-dismissible fade show" role="alert">

@@ -8,6 +8,7 @@ use App\Models\SaleItem;
 use App\Models\SalePayment;
 use App\Models\SaleReturn;
 use App\Models\SaleReturnItem;
+use App\Models\Customer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -21,20 +22,23 @@ class SaleReturnController extends Controller
     {
         $search = trim((string) $request->input('search'));
 
-        $query = SaleReturn::with(['customer', 'sale'])
-            ->when($search !== '', function ($q) use ($search) {
-                $q->where(function ($q) use ($search) {
-                    $q->where('reference_no', 'like', "%{$search}%")
-                        ->orWhereHas('customer', fn ($c) => $c->where('name', 'like', "%{$search}%"))
-                        ->orWhereHas('sale', fn ($s) => $s->where('reference_no', 'like', "%{$search}%"));
-                });
-            });
+        $query = SaleReturn::with(['customer', 'sale']);
+                if ($search) {
+                    $query->where('reference_no', 'LIKE', "%{$search}%")
+                        ->orWhereHas('customer', function ($q) use ($search) {
+                            $q->where('name', 'LIKE', "%{$search}%");
+                        });
+            }
 
+
+         if ($request->filled('customer_id')) {
+            $query->where('customer_id', 'LIKE', '%'.$request->customer_id.'%');
+        }
         $stats = [
             'count' => SaleReturn::count(),
             'total' => (float) SaleReturn::sum('total'),
         ];
-
+        $customers = Customer::orderBy('name')->get();
         $count = (clone $query)->count();
         $perPage = $request->input('per_page', 10);
         $perPage = $perPage === 'all'
@@ -44,9 +48,8 @@ class SaleReturnController extends Controller
         $returns = $query->orderByDesc('reference_no')
             ->paginate($perPage)->withQueryString();
 
-        return view('returns.index', compact('returns', 'stats', 'search'));
-    }
-
+        return view('returns.index', compact('returns','customers', 'stats', 'search'));
+        }
     // ------------------------------------------------------------------
     // CREATE FORM: pick the invoice, then the page shows what can still be returned
     // ------------------------------------------------------------------
@@ -63,7 +66,7 @@ class SaleReturnController extends Controller
             $sale = Sale::with(['customer', 'items.product.unit'])->findOrFail($request->sale_id);
             $discountRatio = $this->discountRatio($sale);
             $returned = $this->returnedBySaleItem($sale->id);
-
+            $nextReferenceNo = $this->nextReferenceNo(); 
             foreach ($sale->items as $item) {
                 $done = (float) ($returned[$item->id] ?? 0);
 
@@ -75,7 +78,7 @@ class SaleReturnController extends Controller
             }
         }
 
-        return view('returns.create', compact('sales', 'sale', 'rows', 'discountRatio'));
+        return view('returns.create', compact('sales', 'sale', 'rows', 'discountRatio', 'nextReferenceNo'));
     }
 
     // ------------------------------------------------------------------
@@ -282,7 +285,6 @@ class SaleReturnController extends Controller
     {
         return 'Refund for return '.$saleReturn->reference_no;
     }
-
     /**
      * completed      = nothing was returned
      * partial_return = some of the goods were returned
