@@ -1,0 +1,5 @@
+For user forget pw and change pw {
+    step1 terminal -> php artisan tinker
+    step2 terminal -> App\Models\User::where('email', 'salxc2230@gmail.com')->first()->update(['password' => 'YourNewPassword']);
+    step2 terminal -> App\Models\User::where('email', 'salxc2230@gmail.com')->first()->update(['password' => 'YourNewPassword']);
+}
