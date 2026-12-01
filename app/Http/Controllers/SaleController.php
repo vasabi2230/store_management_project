@@ -35,6 +35,12 @@ class SaleController extends Controller
         if ($request->filled('reference_no')) {
             $query->where('reference_no', 'LIKE', '%'.$request->reference_no.'%');
         }
+          if ($request->filled('start_date')) {
+            $query->where('date', '>=', $request->start_date);
+        }
+        if ($request->filled('end_date')) {
+            $query->where('date', '<=', $request->end_date);
+        }
         $statuses = array_intersect(
             (array) $request->input('payment_status', []),
             ['pending', 'partial', 'paid']
