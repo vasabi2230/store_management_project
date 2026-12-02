@@ -20,13 +20,15 @@ use App\Http\Controllers\StaffReportController;
 use App\Http\Controllers\UserController;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\TrackActivity;
+use Illuminate\Support\Facades\Route;
 /*
 |--------------------------------------------------------------------------
 | Application Routes
 |--------------------------------------------------------------------------
 */
-use Illuminate\Support\Facades\Route;
 
+
+Route::get('/reports/products/export', [ReportController::class, 'exportProducts'])->name('reports.products.export');
 Route::get('/reports/sales/export', [ReportController::class, 'exportSales'])->name('reports.sales.export');
 // people who are NOT logged in
 Route::middleware('guest')->group(function () {

@@ -55,6 +55,23 @@
                     @endif
                 </span> --}}
             </div>
+            <div class="d-flex gap-3">
+             <div class="dropdown">
+                    <button
+                        class="btn btn-outline-secondary btn-sm dropdown-toggle"
+                        type="button"
+                        data-bs-toggle="dropdown"
+                    >
+                        <i class="fa-solid fa-bolt me-1"></i> Actions
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li>
+                            <a href="{{ route('reports.products.export', request()->query()) }}" class="dropdown-item">
+                                <i class="fa-solid fa-file-excel me-2"></i>Export To Excel File
+                            </a>
+                        </li>
+                    </ul>
+             </div>
             <button
                 type="button"
                 class="btn btn-outline-secondary btn-sm d-print-none"
@@ -65,7 +82,7 @@
                 <i class="bi bi-chevron-down chevron"></i>
             </button>
         </div>
-
+        </div>
         {{-- filters --}}
         <div class="collapse" id="filterPanel">
             <div class="card-body">

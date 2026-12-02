@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Exports\SalesReportExport;
+use App\Exports\ProductsReportExport;
 use App\Models\Category;
 use App\Models\Customer;
 use App\Models\Product;
@@ -314,5 +315,81 @@ class ReportController extends Controller
         new SalesReportExport($request->query()),
         'sales-report-'.now()->format('Ymd-His').'.xlsx'
     );
+}
+    public function exportProducts(Request $request)
+{
+    [$query, $lowAt] = $this->productsFilter($request);
+    [$move, $totals] = $this->productsMovement($request, $query);
+
+    $products = $query->orderBy('name')->get();
+
+    return Excel::download(
+        new ProductsReportExport($products, $move, $totals),
+        'product-report-'.now()->format('Ymd-His').'.xlsx'
+    );
+}
+
+/** The filtered product query (same filters as the screen). */
+private function productsFilter(Request $request): array
+{
+    $lowAt = max((int) $request->input('low_at', 5), 0);
+    $query = Product::with('category');
+
+    if ($s = trim((string) $request->input('search'))) {
+        $query->where(function ($q) use ($s) {
+            $q->where('name', 'like', "%{$s}%")->orWhere('code', 'like', "%{$s}%");
+        });
+    }
+    if ($request->filled('category_id')) {
+        $query->where('category_id', $request->category_id);
+    }
+    switch ($request->input('stock')) {
+        case 'out':
+            $query->where('quantity', '<=', 0);
+            break;
+        case 'low':
+            $query->where('quantity', '>', 0)->where('quantity', '<=', $lowAt);
+            break;
+        case 'in':
+            $query->where('quantity', '>', 0);
+            break;
+    }
+
+    return [$query, $lowAt];
+}
+
+/** Old / in / out / balance per product, plus the totals. */
+private function productsMovement(Request $request, $query): array
+{
+    $from = $request->filled('start_date') ? $request->start_date : null;
+    $to = $request->filled('end_date') ? $request->end_date : null;
+
+    $all = (clone $query)->get(['id', 'quantity', 'cost']);
+    $ids = $all->pluck('id');
+
+    $inSince = $this->qtyByProduct('tbl_purchase_items', 'tbl_purchases', 'purchase_id', 'product_id', 'quantity', $ids, $from, null);
+    $outSince = $this->qtyByProduct(self::SALE_ITEMS_TABLE, 'tbl_sales', self::ITEM_SALE_ID, self::ITEM_PRODUCT_ID, self::ITEM_QTY, $ids, $from, null);
+    $inPeriod = $this->qtyByProduct('tbl_purchase_items', 'tbl_purchases', 'purchase_id', 'product_id', 'quantity', $ids, $from, $to);
+    $outPeriod = $this->qtyByProduct(self::SALE_ITEMS_TABLE, 'tbl_sales', self::ITEM_SALE_ID, self::ITEM_PRODUCT_ID, self::ITEM_QTY, $ids, $from, $to);
+
+    $move = [];
+    $totals = ['count' => $all->count(), 'old' => 0.0, 'in' => 0.0, 'out' => 0.0, 'balance' => 0.0, 'value' => 0.0];
+
+    foreach ($all as $p) {
+        $old = (float) $p->quantity - (float) ($inSince[$p->id] ?? 0) + (float) ($outSince[$p->id] ?? 0);
+        $in = (float) ($inPeriod[$p->id] ?? 0);
+        $out = (float) ($outPeriod[$p->id] ?? 0);
+        $bal = $old + $in - $out;
+
+        $move[$p->id] = ['old' => $old, 'in' => $in, 'out' => $out, 'balance' => $bal];
+
+        $totals['old'] += $old;
+        $totals['in'] += $in;
+        $totals['out'] += $out;
+        $totals['balance'] += $bal;
+        $totals['value'] += $bal * (float) $p->cost;
+    }
+
+    return [$move, $totals];
 }
 }
