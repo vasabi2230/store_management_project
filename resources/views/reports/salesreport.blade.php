@@ -161,6 +161,11 @@
                         <i class="fa-solid fa-bolt me-1"></i> Actions
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end">
+                        <li>
+                            <a href="{{ route('reports.sales.export', request()->query()) }}" class="dropdown-item">
+                                <i class="fa-solid fa-file-excel me-2"></i>Export To Excel File
+                            </a>
+                        </li>
                         {{-- <li><a href="{{ route('sales.create') }}" class="dropdown-item"><i class="fa-solid fa-plus me-1"></i> Add Sale</a></li>
                 <li>
                     <a href="{{ route('reports.sales.export', request()->query()) }}" class="dropdown-item">

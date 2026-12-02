@@ -27,7 +27,7 @@ use App\Http\Middleware\TrackActivity;
 */
 use Illuminate\Support\Facades\Route;
 
-
+Route::get('/reports/sales/export', [ReportController::class, 'exportSales'])->name('reports.sales.export');
 // people who are NOT logged in
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');

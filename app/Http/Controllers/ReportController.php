@@ -10,7 +10,6 @@ use App\Models\Sale;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Facades\Excel;
-
 class ReportController extends Controller
 {
     /**
@@ -113,27 +112,27 @@ class ReportController extends Controller
     }
 
     /** Excel export of the Sales report: same filters as the screen, ALL pages. */
-    public function exportSales(Request $request)
-    {
-        $productId = $request->input('product_id');
+    // public function exportSales(Request $request)
+    // {
+    //     $productId = $request->input('product_id');
 
-        $sales = $this->withQty($this->salesFilter($request), $productId)
-            ->orderByDesc('date')->orderByDesc('id')
-            ->get();
+    //     $sales = $this->withQty($this->salesFilter($request), $productId)
+    //         ->orderByDesc('date')->orderByDesc('id')
+    //         ->get();
 
-        // product names of each invoice (only the chosen product, if one is selected)
-        $names = DB::table(self::SALE_ITEMS_TABLE.' as i')
-            ->join('tbl_products as p', 'p.id', '=', 'i.'.self::ITEM_PRODUCT_ID)
-            ->whereIn('i.'.self::ITEM_SALE_ID, $sales->pluck('id'))
-            ->when($productId, fn ($q) => $q->where('i.'.self::ITEM_PRODUCT_ID, $productId))
-            ->groupBy('i.'.self::ITEM_SALE_ID)
-            ->selectRaw('i.'.self::ITEM_SALE_ID." as sale_id, GROUP_CONCAT(DISTINCT p.name ORDER BY p.name SEPARATOR ', ') as names")
-            ->pluck('names', 'sale_id');
+    //     // product names of each invoice (only the chosen product, if one is selected)
+    //     $names = DB::table(self::SALE_ITEMS_TABLE.' as i')
+    //         ->join('tbl_products as p', 'p.id', '=', 'i.'.self::ITEM_PRODUCT_ID)
+    //         ->whereIn('i.'.self::ITEM_SALE_ID, $sales->pluck('id'))
+    //         ->when($productId, fn ($q) => $q->where('i.'.self::ITEM_PRODUCT_ID, $productId))
+    //         ->groupBy('i.'.self::ITEM_SALE_ID)
+    //         ->selectRaw('i.'.self::ITEM_SALE_ID." as sale_id, GROUP_CONCAT(DISTINCT p.name ORDER BY p.name SEPARATOR ', ') as names")
+    //         ->pluck('names', 'sale_id');
 
-        $fileName = 'sales_report_'.now()->format('d_m_Y_H_i_s').'.xlsx';
+    //     $fileName = 'sales_report_'.now()->format('d_m_Y_H_i_s').'.xlsx';
 
-        return Excel::download(new SalesReportExport($sales, $names), $fileName);
-    }
+    //     return Excel::download(new SalesReportExport($sales, $names), $fileName);
+    // }
 
     // ------------------------------------------------------------------
     // PRODUCT / STOCK REPORT:  Old stock + IN - OUT = Balance
@@ -308,4 +307,12 @@ class ReportController extends Controller
             ->selectRaw('i.'.$productCol.' as product_id, SUM(i.'.$qtyCol.') as qty')
             ->pluck('qty', 'product_id');
     }
+
+    public function exportSales(Request $request)
+{
+    return Excel::download(
+        new SalesReportExport($request->query()),
+        'sales-report-'.now()->format('Ymd-His').'.xlsx'
+    );
+}
 }
