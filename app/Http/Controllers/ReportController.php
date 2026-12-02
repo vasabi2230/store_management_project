@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Exports\SalesReportExport;
 use App\Exports\ProductsReportExport;
+use App\Exports\CustomersReportExport;
 use App\Models\Category;
 use App\Models\Customer;
 use App\Models\Product;
@@ -391,5 +392,41 @@ private function productsMovement(Request $request, $query): array
     }
 
     return [$move, $totals];
+}
+public function exportCustomers(Request $request)
+{
+    $customers = $this->customersQuery($request)->orderBy('c.name')->get();
+
+    return Excel::download(
+        new CustomersReportExport($customers),
+        'customer-report-'.now()->format('Ymd-His').'.xlsx'
+    );
+}
+
+/** The customer report query with all filters (same as the screen). */
+private function customersQuery(Request $request)
+{
+    $qtyPerSale = DB::table(self::SALE_ITEMS_TABLE)
+        ->selectRaw(self::ITEM_SALE_ID.' as sale_id, SUM('.self::ITEM_QTY.') as qty')
+        ->groupBy(self::ITEM_SALE_ID);
+
+    $query = DB::table('tbl_customers as c')
+        ->join('tbl_sales as s', 's.customer_id', '=', 'c.id')
+        ->leftJoinSub($qtyPerSale, 'q', 'q.sale_id', '=', 's.id')
+        ->when($request->filled('search'), fn ($q) => $q->where('c.name', 'like', '%'.trim($request->search).'%'))
+        ->when($request->filled('start_date'), fn ($q) => $q->whereDate('s.date', '>=', $request->start_date))
+        ->when($request->filled('end_date'), fn ($q) => $q->whereDate('s.date', '<=', $request->end_date))
+        ->groupBy('c.id', 'c.name')
+        ->selectRaw('c.id, c.name, COUNT(s.id) as invoices,
+                     COALESCE(SUM(q.qty), 0) as qty,
+                     SUM(s.grand_total) as grand_total,
+                     SUM(s.paid) as paid,
+                     SUM(s.balance) as balance');
+
+    if ($request->boolean('only_balance')) {
+        $query->havingRaw('SUM(s.balance) > 0');
+    }
+
+    return $query;
 }
 }

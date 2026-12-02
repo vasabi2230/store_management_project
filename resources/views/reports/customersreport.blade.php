@@ -113,14 +113,12 @@
                         <i class="fa-solid fa-bolt me-1"></i> Actions
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end">
-                        {{-- <li><a href="{{ route('sales.create') }}" class="dropdown-item"><i class="fa-solid fa-plus me-1"></i> Add Sale</a></li> --}}
-                        {{-- <li>
-                    <a href="{{ route('reports.sales.export', request()->query()) }}" class="dropdown-item">
-                        <i class="fa-solid fa-file-lines me-2"></i>Export To Excel File
-                    </a>
-                </li> --}}
-                        {{-- <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#importExcelModal"><i class="fa-solid fa-file-arrow-down me-2"></i>Import From Excel File</button></li> --}}
-                    </ul>
+                        <li>
+                            <a href="{{ route('reports.customers.export', request()->query()) }}" class="dropdown-item">
+                                <i class="fa-solid fa-file-excel me-2"></i>Export To Excel File
+                            </a>
+                        </li>
+                   </ul>
                 </div>
                 <button
                     type="button"

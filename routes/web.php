@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 */
 
-
+Route::get('/reports/customers/export', [ReportController::class, 'exportCustomers'])->name('reports.customers.export');
 Route::get('/reports/products/export', [ReportController::class, 'exportProducts'])->name('reports.products.export');
 Route::get('/reports/sales/export', [ReportController::class, 'exportSales'])->name('reports.sales.export');
 // people who are NOT logged in
