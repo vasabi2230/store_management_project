@@ -115,7 +115,12 @@
                     <ul class="dropdown-menu dropdown-menu-end">
                         <li>
                             <a href="{{ route('reports.customers.export', request()->query()) }}" class="dropdown-item">
-                                <i class="fa-solid fa-file-excel me-2"></i>Export To Excel File
+                                <i class="fa-solid fa-file-excel me-2"></i>Export To Excel File V1
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ route('reports.customers.export.v2', request()->query()) }}" class="dropdown-item">
+                                <i class="fa-solid fa-file-excel me-2"></i>Export With Products
                             </a>
                         </li>
                    </ul>

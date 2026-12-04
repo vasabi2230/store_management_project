@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Exports\SalesReportExport;
 use App\Exports\ProductsReportExport;
 use App\Exports\CustomersReportExport;
+use App\Exports\CustomersReportV2Export;
+use App\Exports\SalesReportV2Export;
 use App\Models\Category;
 use App\Models\Customer;
 use App\Models\Product;
@@ -429,4 +431,20 @@ private function customersQuery(Request $request)
 
     return $query;
 }
+
+            public function exportCustomersV2(Request $request)
+{
+    return Excel::download(
+        new CustomersReportV2Export($request->query()),
+        'customer-products-report-'.now()->format('Ymd-His').'.xlsx'
+    );
+}
+    public function exportSalesV2(Request $request)
+{
+    return Excel::download(
+        new SalesReportV2Export($request->query()),
+        'sales-products-report-'.now()->format('Ymd-His').'.xlsx'
+    );
+}
+
 }
