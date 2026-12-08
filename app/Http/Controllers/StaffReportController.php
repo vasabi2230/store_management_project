@@ -3,11 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\Sale;
+use App\Exports\StaffExport;
 use App\Models\User;
 use App\Models\UserLogin;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-
+use Maatwebsite\Excel\Facades\Excel;
 class StaffReportController extends Controller
 {
     // ------------------------------------------------------------------
@@ -24,7 +25,7 @@ class StaffReportController extends Controller
 
         // active time = from the login to the logout (or to the last click, when he did not log out)
         $activity = DB::table('tbl_user_logins')
-            ->selectRaw('user_id, COUNT(*) as logins, SUM(TIMESTAMPDIFF(SECOND, login_at, COALESCE(logout_at, last_seen_at))) as seconds')
+            ->selectRaw('user_id, COUNT(*) as logins, SUM(EXTRACT(EPOCH FROM (COALESCE(logout_at, last_seen_at) - login_at))) as seconds')
             ->when($only, fn ($q) => $q->where('user_id', $only))
             ->when($from, fn ($q) => $q->whereDate('login_at', '>=', $from))
             ->when($to, fn ($q) => $q->whereDate('login_at', '<=', $to))
@@ -140,4 +141,14 @@ class StaffReportController extends Controller
 
         return view('reports.staff-detail', compact('user', 'logins', 'sales'));
     }
+    public function exportStaff(Request $request)
+{
+    // run the screen's own method and take the data it gives to the view
+    $data = $this->index($request)->getData();
+
+    return Excel::download(
+        new StaffExport($data['rows'], $data['totals']),
+        'staff-report-'.now()->format('Ymd-His').'.xlsx'
+    );
+}
 }

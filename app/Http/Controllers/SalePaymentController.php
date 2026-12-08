@@ -33,11 +33,11 @@ public function list(Request $request)
     if ($request->filled('search')) {
         $s = $request->search;
         $query->where(function ($q) use ($s) {
-            $q->where('reference_no', 'like', "%{$s}%")
-              ->orWhere('note', 'like', "%{$s}%")
+            $q->where('reference_no', 'ilike', "%{$s}%")
+              ->orWhere('note', 'ilike', "%{$s}%")
               ->orWhereHas('sale', function ($sq) use ($s) {
-                  $sq->where('reference_no', 'like', "%{$s}%")
-                     ->orWhereHas('customer', fn ($cq) => $cq->where('name', 'like', "%{$s}%"));
+                  $sq->where('reference_no', 'ilike', "%{$s}%")
+                     ->orWhereHas('customer', fn ($cq) => $cq->where('name', 'ilike', "%{$s}%"));
               });
         });
     }

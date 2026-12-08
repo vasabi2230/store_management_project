@@ -38,7 +38,7 @@ class DashboardController extends Controller
         if ($range === 'today') {
             // today: one point per HOUR (00:00 - 23:00)
             $hourly = Sale::whereBetween('date', [$from, $to])
-                ->selectRaw('HOUR(date) as h, SUM(grand_total) as total')
+                ->selectRaw('EXTRACT(HOUR FROM date)::int as h, SUM(grand_total) as total')
                 ->groupBy('h')
                 ->pluck('total', 'h');
 
@@ -49,7 +49,7 @@ class DashboardController extends Controller
         } elseif ($days > 90) {
             // long range: one point per MONTH
             $monthly = Sale::whereBetween('date', [$from, $to])
-                ->selectRaw("DATE_FORMAT(date, '%Y-%m') as d, SUM(grand_total) as total")
+                ->selectRaw("TO_CHAR(date, 'YYYY-MM') as d, SUM(grand_total) as total")
                 ->groupBy('d')
                 ->pluck('total', 'd');
 
@@ -62,7 +62,7 @@ class DashboardController extends Controller
         } else {
             // 7 / 30 / 90 days: one point per DAY
             $daily = Sale::whereBetween('date', [$from, $to])
-                ->selectRaw('DATE(date) as d, SUM(grand_total) as total')
+                ->selectRaw('DATE(date)::text as d, SUM(grand_total) as total')
                 ->groupBy('d')
                 ->pluck('total', 'd');
 
@@ -138,13 +138,13 @@ class DashboardController extends Controller
         // units sold per month (from the sale items)
         $unitsByMonth = SaleItem::join($saleTable, "$saleTable.id", '=', "$itemTable.sale_id")
             ->whereBetween("$saleTable.date", [$cFrom, $cTo])
-            ->selectRaw("DATE_FORMAT($saleTable.date, '%Y-%m') as m, SUM($itemTable.quantity) as units")
+            ->selectRaw("TO_CHAR($saleTable.date, 'YYYY-MM') as m, SUM($itemTable.quantity) as units")
             ->groupBy('m')
             ->pluck('units', 'm');
 
         // money per month (from the sales)
         $totalByMonth = Sale::whereBetween('date', [$cFrom, $cTo])
-            ->selectRaw("DATE_FORMAT(date, '%Y-%m') as m, SUM(grand_total) as total")
+            ->selectRaw("TO_CHAR(date, 'YYYY-MM') as m, SUM(grand_total) as total")
             ->groupBy('m')
             ->pluck('total', 'm');
 

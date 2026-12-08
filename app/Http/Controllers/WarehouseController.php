@@ -24,12 +24,12 @@ class WarehouseController extends Controller
 
         if ($search = trim((string) $request->get('search'))) {
             $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhereHas('branch', fn ($b) => $b->where('name', 'like', "%{$search}%"));
+                $q->where('name', 'ilike', "%{$search}%")
+                    ->orWhereHas('branch', fn ($b) => $b->where('name', 'ilike', "%{$search}%"));
             });
         }
         if ($request->filled('name')) {
-            $query->where('name', 'LIKE', '%'.$request->name.'%');
+            $query->where('name', 'ILIKE', '%'.$request->name.'%');
         }
         $warehouses = $query->orderBy('name', 'asc')
             ->paginate($perPage == 'all' ? Warehouse::count() : (int) $perPage)

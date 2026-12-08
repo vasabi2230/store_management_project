@@ -17,9 +17,9 @@ class CategoryController extends Controller
         $search = $request->get('search');
 
         $categories = Category::when($search, function ($query, $search) {
-            return $query->where('name', 'like', "%{$search}%")
-                ->orWhere('code', 'like', "%{$search}%")
-                ->orWhere('description', 'like', "%{$search}%");
+            return $query->where('name', 'ilike', "%{$search}%")
+                ->orWhere('code', 'ilike', "%{$search}%")
+                ->orWhere('description', 'ilike', "%{$search}%");
         })
             ->orderBy('id', 'desc') // <--- Replace ->latest() with this
             ->paginate($perPage === 'all' ? Category::count() : (int) $perPage)

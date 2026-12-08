@@ -23,17 +23,17 @@ class SaleController extends Controller
         $search = trim($request->input('search'));
         $query = Sale::with(['customer', 'branch', 'items.product', 'returns']);
         if ($search) {
-            $query->where('reference_no', 'LIKE', "%{$search}%")
-                ->orWhere('payment_status', 'LIKE', "%{$search}%")
+            $query->where('reference_no', 'ILIKE', "%{$search}%")
+                ->orWhere('payment_status', 'ILIKE', "%{$search}%")
                 ->orWhereHas('customer', function ($q) use ($search) {
-                    $q->where('name', 'LIKE', "%{$search}%");
+                    $q->where('name', 'ILIKE', "%{$search}%");
                 });
         }
         if ($request->filled('customer_id')) {
-            $query->where('customer_id', 'LIKE', '%'.$request->customer_id.'%');
+            $query->where('customer_id', $request->customer_id);
         }
         if ($request->filled('reference_no')) {
-            $query->where('reference_no', 'LIKE', '%'.$request->reference_no.'%');
+            $query->where('reference_no', 'ILIKE', '%'.$request->reference_no.'%');
         }
           if ($request->filled('start_date')) {
             $query->where('date', '>=', $request->start_date);
@@ -69,7 +69,7 @@ class SaleController extends Controller
     private function nextReferenceNo(): string
     {
         // highest number after the "-" in any reference (INV-00040, POS-00041 ...)
-        $max = Sale::selectRaw("MAX(CAST(SUBSTRING_INDEX(reference_no, '-', -1) AS UNSIGNED)) AS max_no")
+        $max = Sale::selectRaw("MAX(CAST(SUBSTRING(reference_no FROM '([0-9]+)$') AS INTEGER)) AS max_no")
             ->value('max_no');
 
         return 'INV/26-'.str_pad(((int) $max) + 1, 5, '0', STR_PAD_LEFT);

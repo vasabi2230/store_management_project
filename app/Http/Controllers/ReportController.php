@@ -151,7 +151,7 @@ class ReportController extends Controller
 
         if ($s = trim((string) $request->input('search'))) {
             $query->where(function ($q) use ($s) {
-                $q->where('name', 'like', "%{$s}%")->orWhere('code', 'like', "%{$s}%");
+                $q->where('name', 'ilike', "%{$s}%")->orWhere('code', 'ilike', "%{$s}%");
             });
         }
         if ($request->filled('category_id')) {
@@ -222,7 +222,7 @@ class ReportController extends Controller
         $query = DB::table('tbl_customers as c')
             ->join('tbl_sales as s', 's.customer_id', '=', 'c.id')
             ->leftJoinSub($qtyPerSale, 'q', 'q.sale_id', '=', 's.id')
-            ->when($request->filled('search'), fn ($q) => $q->where('c.name', 'like', '%'.trim($request->search).'%'))
+            ->when($request->filled('search'), fn ($q) => $q->where('c.name', 'ilike', '%'.trim($request->search).'%'))
             ->when($request->filled('start_date'), fn ($q) => $q->whereDate('s.date', '>=', $request->start_date))
             ->when($request->filled('end_date'), fn ($q) => $q->whereDate('s.date', '<=', $request->end_date))
             ->groupBy('c.id', 'c.name')
@@ -340,7 +340,7 @@ private function productsFilter(Request $request): array
 
     if ($s = trim((string) $request->input('search'))) {
         $query->where(function ($q) use ($s) {
-            $q->where('name', 'like', "%{$s}%")->orWhere('code', 'like', "%{$s}%");
+            $q->where('name', 'ilike', "%{$s}%")->orWhere('code', 'ilike', "%{$s}%");
         });
     }
     if ($request->filled('category_id')) {
@@ -415,7 +415,7 @@ private function customersQuery(Request $request)
     $query = DB::table('tbl_customers as c')
         ->join('tbl_sales as s', 's.customer_id', '=', 'c.id')
         ->leftJoinSub($qtyPerSale, 'q', 'q.sale_id', '=', 's.id')
-        ->when($request->filled('search'), fn ($q) => $q->where('c.name', 'like', '%'.trim($request->search).'%'))
+        ->when($request->filled('search'), fn ($q) => $q->where('c.name', 'ilike', '%'.trim($request->search).'%'))
         ->when($request->filled('start_date'), fn ($q) => $q->whereDate('s.date', '>=', $request->start_date))
         ->when($request->filled('end_date'), fn ($q) => $q->whereDate('s.date', '<=', $request->end_date))
         ->groupBy('c.id', 'c.name')
@@ -446,5 +446,15 @@ private function customersQuery(Request $request)
         'sales-products-report-'.now()->format('Ymd-His').'.xlsx'
     );
 }
+        public function exportStaff(Request $request)
+{
+    $data = app(\App\Http\Controllers\StaffReportController::class)->index($request)->getData();
+
+    return Excel::download(
+        new StaffExport($data['rows'], $data['totals']),
+        'staff-report-'.now()->format('Ymd-His').'.xlsx'
+    );
+}
+    
 
 }

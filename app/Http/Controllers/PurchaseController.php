@@ -30,14 +30,14 @@ class PurchaseController extends Controller
 
         if ($search = trim((string) $request->get('search'))) {
             $query->where(function ($q) use ($search) {
-                $q->where('reference_no', 'like', "%{$search}%")
-                    ->orWhereHas('supplier', fn ($s) => $s->where('name', 'like', "%{$search}%"))
-                    ->orWhereHas('branch', fn ($b) => $b->where('name', 'like', "%{$search}%"));
+                $q->where('reference_no', 'ilike', "%{$search}%")
+                    ->orWhereHas('supplier', fn ($s) => $s->where('name', 'ilike', "%{$search}%"))
+                    ->orWhereHas('branch', fn ($b) => $b->where('name', 'ilike', "%{$search}%"));
             });
         }
         // ---------- Filters ----------
         if ($request->filled('reference_no')) {
-            $query->where('reference_no', 'like', '%'.trim($request->reference_no).'%');
+            $query->where('reference_no', 'ilike', '%'.trim($request->reference_no).'%');
         }
         foreach (['supplier_id', 'branch_id', 'warehouse_id', 'payment_status'] as $field) {
             if ($request->filled($field)) {

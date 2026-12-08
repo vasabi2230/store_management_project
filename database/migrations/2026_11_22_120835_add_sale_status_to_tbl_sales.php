@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('tbl_sales', function (Blueprint $table) {
-            $table->string('sale_status', 20)->default('complated')->after('payment_status');
+            $table->string('sale_status', 20)->default('completed')->after('payment_status');
 
         });
     }

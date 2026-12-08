@@ -14,7 +14,10 @@ class SaleReturn extends Model
         'customer_id',
         'branch_id',
         'date',
+        'subtotal',
+        'discount',
         'total',
+        'refund_amount',
         'note',
     ];
 

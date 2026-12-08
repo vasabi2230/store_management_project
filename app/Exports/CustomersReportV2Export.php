@@ -44,7 +44,7 @@ class CustomersReportV2Export implements FromCollection, WithHeadings, ShouldAut
 
         $sales = Sale::with(['customer', 'items.product'])
             ->when(!empty($f['search']), fn ($q) => $q->whereHas('customer',
-                fn ($c) => $c->where('name', 'like', '%'.trim($f['search']).'%')))
+                fn ($c) => $c->where('name', 'ilike', '%'.trim($f['search']).'%')))
             ->when(!empty($f['start_date']), fn ($q) => $q->whereDate('date', '>=', $f['start_date']))
             ->when(!empty($f['end_date']), fn ($q) => $q->whereDate('date', '<=', $f['end_date']))
             ->get()

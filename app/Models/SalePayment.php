@@ -56,8 +56,8 @@ class SalePayment extends Model
     public static function nextReferenceNo(): string
     {
         $max = static::withoutGlobalScopes()
-            ->where('reference_no', 'like', 'RC-%')
-            ->selectRaw("MAX(CAST(SUBSTRING_INDEX(reference_no, '-', -1) AS UNSIGNED)) AS max_no")
+            ->where('reference_no', 'ilike', 'RC-%')
+            ->selectRaw("MAX(CAST(SUBSTRING(reference_no FROM '([0-9]+)$') AS INTEGER)) AS max_no")
             ->value('max_no');
 
         return 'RC-'.str_pad(((int) $max) + 1, 5, '0', STR_PAD_LEFT);

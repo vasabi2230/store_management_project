@@ -26,6 +26,8 @@ use Illuminate\Support\Facades\Route;
 | Application Routes
 |--------------------------------------------------------------------------
 */
+Route::get('/reports/staff/export', [StaffReportController::class, 'exportStaff'])->name('reports.staff.export');
+Route::get('/reports/staff/export', [StaffReportController::class, 'exportStaff'])->name('reports.staff.export');
 Route::get('/reports/sales/export-products', [ReportController::class, 'exportSalesV2'])->name('reports.sales.export.v2');
 Route::get('/reports/customers/export-products', [ReportController::class, 'exportCustomersV2'])->name('reports.customers.export.v2');
 Route::get('/reports/customers/export', [ReportController::class, 'exportCustomers'])->name('reports.customers.export');

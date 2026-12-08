@@ -17,9 +17,9 @@ class CustomerController extends Controller
         $query = Customer::query()->orderBy('name', 'asc');
 
         if ($search) {
-            $query->where('name', 'like', "%{$search}%")
-                ->orWhere('phone', 'like', "%{$search}%")
-                ->orWhere('address', 'like', "%{$search}%");
+            $query->where('name', 'ilike', "%{$search}%")
+                ->orWhere('phone', 'ilike', "%{$search}%")
+                ->orWhere('address', 'ilike', "%{$search}%");
         }
 
         $customers = ($perPage === 'all')

@@ -20,13 +20,13 @@ class ProductController extends Controller
         $query = Product::with(['category', 'unit']);
         if ($search) {
             $query->where(function ($q) use ($search) {
-                $q->where('name', 'LIKE', "%{$search}%")
-                    ->orWhere('code', 'LIKE', "%{$search}%")
+                $q->where('name', 'ILIKE', "%{$search}%")
+                    ->orWhere('code', 'ILIKE', "%{$search}%")
                     ->orWhereHas('category', function ($catQuery) use ($search) {
-                        $catQuery->where('name', 'LIKE', "%{$search}%");
+                        $catQuery->where('name', 'ILIKE', "%{$search}%");
                     })
                     ->orWhereHas('unit', function ($unitQuery) use ($search) {
-                        $unitQuery->where('name', 'LIKE', "%{$search}%");
+                        $unitQuery->where('name', 'ILIKE', "%{$search}%");
                     });
 
                 if (strtolower($search) === 'n/a' || strtolower($search) === 'na') {
@@ -36,7 +36,7 @@ class ProductController extends Controller
             });
         }
         if ($request->filled('name')) {
-            $query->where('name', 'LIKE', '%'.$request->name.'%');
+            $query->where('name', 'ILIKE', '%'.$request->name.'%');
         }
 
         if ($request->filled('category_id')) {

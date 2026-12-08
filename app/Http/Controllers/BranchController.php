@@ -15,14 +15,14 @@ class BranchController extends Controller
         $search = $request->get('search');
         $query = Branch::query();
         if ($search) {
-            $query->where('name', 'LIKE', "%{$search}%")
-                ->orWhere('phone', 'LIKE', "%{$search}%")
-                ->orWhere('address', 'LIKE', "%{$search}%")
-                ->orWhere('email', 'LIKE', "%{$search}%");
+            $query->where('name', 'ILIKE', "%{$search}%")
+                ->orWhere('phone', 'ILIKE', "%{$search}%")
+                ->orWhere('address', 'ILIKE', "%{$search}%")
+                ->orWhere('email', 'ILIKE', "%{$search}%");
         }
 
         if ($request->filled('name')) {
-            $query->where('name', 'LIKE', '%'.$request->name.'%');
+            $query->where('name', 'ILIKE', '%'.$request->name.'%');
         }
         $branches = $query->orderBy('name', 'asc')
             ->paginate($perPage === 'all' ? Branch::count() : (int) $perPage)

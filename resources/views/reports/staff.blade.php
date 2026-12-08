@@ -10,41 +10,70 @@
         return floor($s / 3600) . 'h ' . str_pad((string) floor(($s % 3600) / 60), 2, '0', STR_PAD_LEFT) . 'm';
     };
 @endphp
+    <div class="card mb-3">
+        <div class="card-header justify-content-between d-flex align-items-center">
+        <div class="mb-3">
+            <h3 class="fw-bold text-dark mb-0">Staff Report</h3>
+            <span class="text-muted small">How long each person was active and how much he sold.</span>
+        </div>
 
-<div class="mb-3">
-    <h3 class="fw-bold text-dark mb-0">Staff Report</h3>
-    <span class="text-muted small">How long each person was active and how much he sold.</span>
-</div>
-
-{{-- filters --}}
-<div class="card border-0 shadow-sm mb-3">
-    <div class="card-body">
-        <form action="{{ route('reports.staff') }}" method="GET" class="row g-3 align-items-end">
-            <div class="col-md-3">
-                <label class="form-label fw-semibold">User</label>
-                <select name="user_id" class="form-select js-example-basic-single">
-                    <option value="">All users</option>
-                    @foreach($allUsers as $u)
-                        <option value="{{ $u->id }}" {{ request('user_id') == $u->id ? 'selected' : '' }}>{{ $u->name }}</option>
-                    @endforeach
-                </select>
+            <div class="d-flex align-items-center gap-3">
+            <div class="dropdown">
+                <button
+                        class="btn btn-outline-secondary btn-sm dropdown-toggle"
+                        type="button"
+                        data-bs-toggle="dropdown"
+                    >
+                        <i class="fa-solid fa-bolt me-1"></i> Actions
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li>
+                            <a href="{{ route('reports.staff.export', request()->query()) }}" class="dropdown-item">
+                                <i class="fa-solid fa-file-excel me-2"></i>Export To Excel File
+                            </a>
+                        </li>
+                </ul>
             </div>
-            <div class="col-md-3">
-                <label class="form-label fw-semibold">From</label>
-                <input type="date" name="start_date" class="form-control" value="{{ request('start_date') }}">
+            <button
+                    type="button"
+                    class="menu-toggle btn btn-outline-secondary btn-sm"
+                    data-bs-toggle="collapse"
+                    data-bs-target="#filterPanel"
+                >
+                    <i class="fa-solid fa-sliders me-1"></i>
+                    <i class="bi bi-chevron-down chevron"></i>
+                </button>
+        </div>
+        </div>
+        {{-- filters --}}
+        <div class="collapse" id="filterPanel">
+            <div class="card-body">
+                <form action="{{ route('reports.staff') }}" method="GET" class="row g-3 align-items-end">
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">User</label>
+                        <select name="user_id" class="form-select js-example-basic-single">
+                            <option value="">All users</option>
+                            @foreach($allUsers as $u)
+                                <option value="{{ $u->id }}" {{ request('user_id') == $u->id ? 'selected' : '' }}>{{ $u->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">From</label>
+                        <input type="date" name="start_date" class="form-control" value="{{ request('start_date') }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">To</label>
+                        <input type="date" name="end_date" class="form-control" value="{{ request('end_date') }}">
+                    </div>
+                    <div class="col-md-4 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-magnifying-glass me-1"></i> Show</button>
+                        <a href="{{ route('reports.staff') }}" class="btn btn-outline-secondary">Reset</a>
+                    </div>
+                </form>
             </div>
-            <div class="col-md-3">
-                <label class="form-label fw-semibold">To</label>
-                <input type="date" name="end_date" class="form-control" value="{{ request('end_date') }}">
-            </div>
-            <div class="col-md-3 d-flex gap-2">
-                <button type="submit" class="btn btn-primary"><i class="fa-solid fa-magnifying-glass me-1"></i> Show</button>
-                <a href="{{ route('reports.staff') }}" class="btn btn-outline-secondary">Reset</a>
-            </div>
-        </form>
+        </div>
     </div>
-</div>
-
 {{-- summary --}}
 <div class="row g-3 mb-3">
     <div class="col-md-3"><div class="card p-3 border-0 shadow-sm">

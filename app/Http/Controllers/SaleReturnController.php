@@ -24,15 +24,15 @@ class SaleReturnController extends Controller
 
         $query = SaleReturn::with(['customer', 'sale']);
                 if ($search) {
-                    $query->where('reference_no', 'LIKE', "%{$search}%")
+                    $query->where('reference_no', 'ILIKE', "%{$search}%")
                         ->orWhereHas('customer', function ($q) use ($search) {
-                            $q->where('name', 'LIKE', "%{$search}%");
+                            $q->where('name', 'ILIKE', "%{$search}%");
                         });
             }
 
 
          if ($request->filled('customer_id')) {
-            $query->where('customer_id', 'LIKE', '%'.$request->customer_id.'%');
+            $query->where('customer_id', $request->customer_id);
         }
         $stats = [
             'count' => SaleReturn::count(),
@@ -274,7 +274,7 @@ class SaleReturnController extends Controller
     /** RN-0001, RN-0002 ... (highest number after the "-" plus one) */
     private function nextReferenceNo(): string
     {
-        $max = SaleReturn::selectRaw("MAX(CAST(SUBSTRING_INDEX(reference_no, '-', -1) AS UNSIGNED)) AS max_no")
+        $max = SaleReturn::selectRaw("MAX(CAST(SUBSTRING(reference_no FROM '([0-9]+)$') AS INTEGER)) AS max_no")
             ->value('max_no');
 
         return 'RN-'.str_pad(((int) $max) + 1, 4, '0', STR_PAD_LEFT);

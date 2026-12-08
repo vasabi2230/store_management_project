@@ -46,7 +46,7 @@ class SalesReportV2Export implements FromCollection, WithHeadings, ShouldAutoSiz
 
         $sales = Sale::with(['customer', 'items.product'])
             ->when(!empty($f['customer_id']), fn ($q) => $q->where('customer_id', $f['customer_id']))
-            ->when(!empty($f['reference_no']), fn ($q) => $q->where('reference_no', 'LIKE', '%'.$f['reference_no'].'%'))
+            ->when(!empty($f['reference_no']), fn ($q) => $q->where('reference_no', 'ILIKE', '%'.$f['reference_no'].'%'))
             ->when($status, fn ($q) => $q->whereIn('payment_status', $status))
             ->when(!empty($f['product_id']), fn ($q) => $q->whereHas('items', fn ($i) => $i->where('product_id', $f['product_id'])))
             ->when(!empty($f['start_date']), fn ($q) => $q->where('date', '>=', $f['start_date']))
