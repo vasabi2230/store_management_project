@@ -262,7 +262,7 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="5" class="text-muted py-4 text-center">No warehouses found.</td>
+                                        <td colspan="7" class="text-muted py-4 text-center">No warehouses found.</td>
                                     </tr>
                                 @endforelse
                             </tbody>

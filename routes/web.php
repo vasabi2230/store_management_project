@@ -21,6 +21,7 @@ use App\Http\Controllers\UserController;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\TrackActivity;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\RoleController;
 /*
 |--------------------------------------------------------------------------
 | Application Routes
@@ -121,6 +122,8 @@ Route::resource('units', UnitController::class);
 Route::resource('branches', BranchController::class);
 Route::resource('warehouses', WarehouseController::class);
 Route::resource('sales', SaleController::class);
+Route::resource('roles', RoleController::class);
+
 
 
 });

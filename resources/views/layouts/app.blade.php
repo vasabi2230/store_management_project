@@ -444,7 +444,7 @@
                         data-bs-target="#menu-categories"
                         aria-expanded="{{ request()->is('categories*') ? 'true' : 'false' }}"
                     >
-                        <i class="bi bi-box"></i>
+                        <i class="bi bi-tags menu-icon"></i>
                         Categories
                         <i class="bi bi-chevron-down chevron"></i>
                     </button>
@@ -682,42 +682,58 @@
                 @endcan
 
                 {{-- ===== USERS ===== --}}
-                @can('users.view')
-                <li>
-                    <button
-                        type="button"
-                        class="menu-toggle {{ request()->is('users*') ? 'is-open' : '' }}"
-                        data-bs-toggle="collapse"
-                        data-bs-target="#menu-users"
-                        aria-expanded="{{ request()->is('users*') ? 'true' : 'false' }}"
-                    >
-                        <i class="bi bi-person-gear menu-icon"></i>
-                        Users
-                        <i class="bi bi-chevron-down chevron"></i>
-                    </button>
+               @can('users.view')
+<li>
+    <button
+        type="button"
+        class="menu-toggle {{ request()->is('users*', 'roles*') ? 'is-open' : '' }}"
+        data-bs-toggle="collapse"
+        data-bs-target="#menu-users"
+        aria-expanded="{{ request()->is('users*', 'roles*') ? 'true' : 'false' }}"
+    >
+        <i class="bi bi-person-gear menu-icon"></i>
+        Users
+        <i class="bi bi-chevron-down chevron"></i>
+    </button>
 
-                    <div id="menu-users" class="collapse {{ request()->is('users*') ? 'show' : '' }}">
-                        <ul class="submenu">
-                            <li>
-                                <a
-                                    href="{{ route('users.index') }}"
-                                    class="nav-link {{ request()->routeIs('users.index', 'users.edit') ? 'is-active' : '' }}"
-                                >All users</a>
-                            </li>
-                            @can('users.create')
-                            <li>
-                                <a
-                                    href="{{ route('users.create') }}"
-                                    class="nav-link {{ request()->routeIs('users.create') ? 'is-active' : '' }}"
-                                >Add user</a>
-                            </li>
-                            @endcan
-                        </ul>
-                    </div>
-                </li>
-                @endcan
-            </ul>
-        </nav>
+    <div id="menu-users" class="collapse {{ request()->is('users*', 'roles*') ? 'show' : '' }}">
+        <ul class="submenu">
+            <li>
+                <a
+                    href="{{ route('users.index') }}"
+                    class="nav-link {{ request()->routeIs('users.index', 'users.edit') ? 'is-active' : '' }}"
+                >All users</a>
+            </li>
+            @can('users.create')
+            <li>
+                <a
+                    href="{{ route('users.create') }}"
+                    class="nav-link {{ request()->routeIs('users.create') ? 'is-active' : '' }}"
+                >Add user</a>
+            </li>
+            @endcan
+            {{-- @can('roles.index')
+            <li>
+                <a
+                    href="{{ route('roles.index') }}"
+                    class="nav-link {{ request()->routeIs('roles.index') ? 'is-active' : '' }}"
+                >List Roles</a>
+            </li>
+            @endcan
+            @can('roles.create')
+            <li>
+                <a
+                    href="{{ route('roles.create') }}"
+                    class="nav-link {{ request()->routeIs('roles.create') ? 'is-active' : '' }}"
+                >Add Role</a>
+            </li>
+            @endcan --}}
+        </ul>
+    </div>
+</li>
+@endcan
+</ul>
+</nav>
 
         <div class="sidebar-footer">&copy; {{ date('Y') }} {{ config('app.name', 'Store Manager') }}</div>
     </aside>

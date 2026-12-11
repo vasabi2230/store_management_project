@@ -78,13 +78,11 @@
         $filterKeys = ['reference_no', 'supplier_id', 'branch_id', 'warehouse_id', 'payment_status', 'start_date', 'end_date', 'day'];
         $activeFilters = collect(request()->only($filterKeys))->filter(fn ($v) => $v !== null && $v !== '')->count();
     @endphp
-    @if ($purchases->count())
         @php
             $sumTotal = $purchases->sum(fn ($s) => (float) ($s->grand_total));
             $sumPaid = $purchases->sum(fn ($s) => (float) ($s->paid));
             $sumBalance = $purchases->sum(fn ($s) => (float) ($s->balance));
         @endphp
-    @endif
     <!-- ================= Filter Panel ================= -->
     <div class="card mb-1 border-0 shadow-sm">
         <div class="card-header d-flex align-items-center justify-content-between bg-white">

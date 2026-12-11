@@ -125,7 +125,7 @@
                     </select>
                 </div>
 
-                <div class="col-md-4">
+                <div class="col-md-6">
                     <label for="cost" class="form-label fw-semibold"
                         >Cost Price ($) <span class="text-danger">*</span></label>
                     <div class="input-group">
@@ -142,7 +142,7 @@
                     </div>
                 </div>
 
-                <div class="col-md-4">
+                <div class="col-md-6">
                     <label for="price" class="form-label fw-semibold"
                         >Selling Price ($) <span class="text-danger">*</span></label>
                     <div class="input-group">
@@ -159,11 +159,11 @@
                     </div>
                 </div>
 
-                <div class="col-md-4">
+                {{-- <div class="col-md-4">
                     <label for="quantity" class="form-label fw-semibold"
                         >Initial Stock Quantity <span class="text-danger">*</span></label>
                     <input type="number" class="form-control" id="quantity" name="quantity" placeholder="0" required />
-                </div>
+                </div> --}}
                 {{-- <div class="col-md-12">
                 <label for="image" class="form-label fw-semibold">Product Image</label>
                 <input type="file" class="form-control" id="image" name="image" accept="image/*">
