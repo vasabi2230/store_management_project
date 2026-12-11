@@ -434,6 +434,41 @@
                     </div>
                 </li>
                 @endcan
+                {{-- ==== Categories ====--}}
+                @can('categories.view')
+                <li>
+                    <button
+                        type="button"
+                        class="menu-toggle {{ request()->is('categories*') ? 'is-open' : '' }}"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#menu-categories"
+                        aria-expanded="{{ request()->is('categories*') ? 'true' : 'false' }}"
+                    >
+                        <i class="bi bi-box"></i>
+                        Categories
+                        <i class="bi bi-chevron-down chevron"></i>
+                    </button>
+
+                    <div id="menu-categories" class="collapse {{ request()->is('categories*') ? 'show' : '' }}">
+                        <ul class="submenu">
+                            <li>
+                                <a
+                                    href="{{ route('categories.index') }}"
+                                    class="nav-link {{ request()->routeIs('categories.index') ? 'is-active' : '' }}"
+                                >List Categories</a>
+                            </li>
+                            @can('categories.create')
+                            <li>
+                                <a
+                                    href="{{ route('categories.create') }}"
+                                    class="nav-link {{ request()->routeIs('categories.create') ? 'is-active' : '' }}"
+                                >Add Category</a>
+                            </li>
+                            @endcan
+                        </ul>
+                    </div>
+                </li>
+                @endcan
 
                 {{-- ===== PURCHASES ===== --}}
                 @can('purchases.view')
