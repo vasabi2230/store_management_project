@@ -16,7 +16,7 @@
             }
 
             /* the <ul> that holds the tags disappears as a box,
-               so the tags and the typing field sit side by side in the row */
+                                                               so the tags and the typing field sit side by side in the row */
             .payment-field .select2-container--default .select2-selection--multiple .select2-selection__rendered {
                 display: contents !important;
             }
@@ -250,6 +250,18 @@
                     {{-- end of the filter row (this closing tag was missing before) --}}
                     <div class="row g-3">
                         <div class="col-md-4">
+                            <label class="form-label fw-semibold">Branch</label>
+                            <select name="branch_id" class="form-select js-example-basic-single">
+                                <option value="">Select Branch</option>
+                                @foreach ($branches as $branch)
+                                    <option value="{{ $branch->id }}"
+                                        {{ request('branch_id') == $branch->id ? 'selected' : '' }}>
+                                        {{ $branch->name }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-4">
                             <label class="form-label fw-semibold">Start Date</label>
                             <input type="datetime-local" name="start_date" id="startDate" class="form-control"
                                 value="{{ request('start_date') }}" />
@@ -345,6 +357,7 @@
                         <tr>
                             <th class="ps-3"><input type="checkbox" id="selectAll" class="form-check-input" /></th>
                             <th>Reference</th>
+                            <th>Branch</th>
                             <th>Date</th>
                             <th>Customer</th>
                             <th>Total</th>
@@ -383,6 +396,7 @@
                                         <i class="fa-solid fa-receipt"></i> {{ $sale->reference_no }}
                                     </a>
                                 </td>
+                                <td>{{ $sale->branch->name ?? 'N/A' }}</td>
                                 <td style="width: 10%">
                                     {{ $sale->date ? \Carbon\Carbon::parse($sale->date)->format('d-m-Y H:i') : '' }}
                                 </td>
@@ -520,6 +534,7 @@
                         <tr>
                             <th class="ps-3"></th>
                             <th>Reference</th>
+                            <th>Branch</th>
                             <th>Date</th>
                             <th>Customer</th>
                             <th>${{ number_format($sumTotal, 2) }}</th>
@@ -661,8 +676,8 @@
             let timer = null;
 
             /* =====================================================
-           LIVE SEARCH (no page reload)
-           ===================================================== */
+               LIVE SEARCH (no page reload)
+               ===================================================== */
 
             // Load a URL in the background and replace only the table
             function loadList(url) {
@@ -712,10 +727,10 @@
             });
 
             /* =====================================================
-           INVOICE POPUP
-           It asks the invoice page (sales.show) for its HTML and
-           puts only the #invoice-area part inside the popup.
-           ===================================================== */
+               INVOICE POPUP
+               It asks the invoice page (sales.show) for its HTML and
+               puts only the #invoice-area part inside the popup.
+               ===================================================== */
             const saleModalEl = document.getElementById('saleDetailModal');
             document.body.appendChild(saleModalEl); // top level of the page, so printing can hide everything else
             const saleModal = new bootstrap.Modal(saleModalEl);

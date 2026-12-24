@@ -25,9 +25,13 @@ class SaleController extends Controller
         if ($search) {
             $query->where('reference_no', 'ILIKE', "%{$search}%")
                 ->orWhere('payment_status', 'ILIKE', "%{$search}%")
+                ->orWhere('branch_id', 'ILIKE', "%{$search}%")
                 ->orWhereHas('customer', function ($q) use ($search) {
                     $q->where('name', 'ILIKE', "%{$search}%");
                 });
+        }
+        if ($request->filled('branch_id')) {
+            $query->where('branch_id', $request->branch_id);
         }
         if ($request->filled('customer_id')) {
             $query->where('customer_id', $request->customer_id);
@@ -49,6 +53,7 @@ class SaleController extends Controller
         if (! empty($statuses)) {
             $query->whereIn('payment_status', $statuses);
         }
+        $branches = Branch::orderBy('name')->get();
         $allSales = Sale::orderBy('reference_no')->get(['id', 'reference_no']);
         $customers = Customer::orderBy('name')->get();
         $sales = Sale::orderBy('reference_no')->get();
@@ -63,7 +68,7 @@ class SaleController extends Controller
             'total_balance' => Sale::sum('balance'),
         ];
 
-        return view('sales.index', compact('sales', 'allSales', 'customers', 'stats', 'perPage', 'search'));
+        return view('sales.index', compact('sales', 'allSales', 'branches', 'customers', 'stats', 'perPage', 'search'));
     }
 
     private function nextReferenceNo(): string
