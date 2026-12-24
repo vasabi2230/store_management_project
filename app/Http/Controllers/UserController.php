@@ -33,22 +33,37 @@ class UserController extends Controller
         return view('users.index', compact('users'));
     }
 
-    public function create()
-    {
-        $user = new User(['role' => 'staff', 'is_active' => true, 'permissions' => []]);
+    // public function create()
+    // {
+    //     $user = new User(['role' => 'staff', 'is_active' => true, 'permissions' => []]);
 
-        return view('users.form', compact('user'));
-    }
+    //     return view('users.form', compact('user'));
+    // }
 
-    public function store(Request $request)
-    {
-        $data = $this->validated($request);
+    // public function store(Request $request)
+    // {
+    //     $data = $this->validated($request);
 
-        User::create($data);
+    //     User::create($data);
 
-        return redirect()->route('users.index')->with('success', 'User created.');
-    }
+    //     return redirect()->route('users.index')->with('success', 'User created.');
+    // }
 
+   public function create()
+{
+    $user = new User(['role' => 'staff', 'is_active' => true, 'permissions' => []]);
+
+    return view('users.form', compact('user'));
+}
+
+public function store(Request $request)
+{
+    $data = $this->validated($request);
+
+    User::create($data);
+
+    return redirect()->route('users.index')->with('success', 'User created.');
+}
     public function edit(Request $request, User $user)
     {
         $this->guardAdminAccount($request, $user);

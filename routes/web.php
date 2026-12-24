@@ -38,8 +38,8 @@ Route::get('/reports/sales/export', [ReportController::class, 'exportSales'])->n
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1')->name('login.submit');
-    Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
-    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:10,1')->name('register.submit');
+    // Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
+    // Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:10,1')->name('register.submit');
 });
 
 // people who ARE logged in (active time is tracked, permissions are checked from the route names)
