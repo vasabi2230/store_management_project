@@ -1,61 +1,148 @@
 @extends('layouts.app')
 
-@section('title', $customer->name.' - Customer Report')
+@section('title', $customer->name . ' - Customer Report')
 
 @section('content')
     @push('styles')
         <style>
+            /* ===== the box: ONE wrapping row, content centred vertically ===== */
+            .payment-field .select2-container--default .select2-selection--multiple {
+                display: flex !important;
+                flex-wrap: wrap;
+                align-items: center !important;
+                min-height: 38px !important;
+                padding: 0 6px !important;
+                border: 1px solid #ced4da;
+            }
+
+            /* the <ul> that holds the tags disappears as a box,
+                       so the tags and the typing field sit side by side in the row */
+            .payment-field .select2-container--default .select2-selection--multiple .select2-selection__rendered {
+                display: contents !important;
+            }
+
+            /* ===== the tag: flat pale yellow, small grey x on the left ===== */
+            .payment-field .select2-container--default .select2-selection--multiple .select2-selection__choice {
+                background-color: #efe3a6;
+                border: 0;
+                color: #212529;
+                padding-left: 22px;
+                padding-top: 5px;
+                padding-bottom: 5px;
+                margin: 2px 5px 2px 0;
+            }
+
+            .payment-field .select2-container--default .select2-selection--multiple .select2-selection__choice__remove {
+                border: 0;
+                color: #888;
+                font-weight: bold;
+                margin-top: 5px;
+            }
+
+            .payment-field .select2-container--default .select2-selection--multiple .select2-selection__choice__remove:hover {
+                background-color: transparent;
+                color: #333;
+            }
+
+            /* ===== the placeholder / cursor: takes the free space after the tags ===== */
+            .payment-field .select2-container--default .select2-search--inline {
+                flex: 1 1 80px;
+                min-width: 80px;
+                margin: 0;
+            }
+
+            .payment-field .select2-container--default .select2-search--inline .select2-search__field {
+                width: 100% !important;
+                margin: 0 !important;
+                height: 28px !important;
+                line-height: 28px !important;
+                font-family: inherit !important;
+                font-size: 1rem !important;
+                text-align: left;
+            }
+
+            /* ===== the list: only unchosen options, steel-blue row ===== */
+            .select2-container--default .select2-dropdown.payment-dropdown {
+                border-color: #ced4da;
+            }
+
+            .select2-container--default .payment-dropdown .select2-results__option--selected {
+                display: none;
+            }
+
+            .select2-container--default .payment-dropdown .select2-results__option--highlighted.select2-results__option--selectable {
+                background-color: #5588c4;
+                color: #fff;
+            }
+
+            /* nudge the placeholder / cursor DOWN. Change the number until it looks centred */
+            .payment-field .select2-container--default .select2-search--inline .select2-search__field {
+                position: relative;
+                top: 4px;
+            }
+
             #saleModalBody #invoice-area {
                 box-shadow: none !important;
             }
 
             @media print {
+
                 /* printing the invoice popup: print ONLY the invoice */
-                body > *:not(#saleDetailModal) {
+                body>*:not(#saleDetailModal) {
                     display: none !important;
                 }
+
                 .modal-backdrop {
                     display: none !important;
                 }
+
                 html,
                 body {
                     background: #fff !important;
                     height: auto !important;
                     min-height: 0 !important;
                 }
+
                 #saleDetailModal {
                     position: static !important;
                     display: block !important;
                     overflow: visible !important;
                 }
+
                 #saleDetailModal .modal-dialog {
                     max-width: 100% !important;
                     margin: 0 !important;
                     height: auto !important;
                     min-height: 0 !important;
                 }
+
                 #saleDetailModal .modal-content {
                     border: 0 !important;
                     border-radius: 0 !important;
                     box-shadow: none !important;
                     background: #fff !important;
                 }
+
                 #saleDetailModal .modal-body {
                     overflow: visible !important;
                     padding: 0 !important;
                 }
+
                 #saleModalBody #invoice-area {
                     border: 0 !important;
                     border-radius: 0 !important;
                     padding: 12mm !important;
                 }
+
                 .d-print-none {
                     display: none !important;
                 }
+
                 * {
                     -webkit-print-color-adjust: exact;
                     print-color-adjust: exact;
                 }
+
                 @page {
                     margin: 0;
                 }
@@ -64,7 +151,7 @@
     @endpush
 
     @php
-        $fmt = fn ($n) => rtrim(rtrim(number_format((float) $n, 2), '0'), '.') ?: '0';
+        $fmt = fn($n) => rtrim(rtrim(number_format((float) $n, 2), '0'), '.') ?: '0';
         $selectedStatus = array_filter((array) request('payment_status', []));
     @endphp
 
@@ -78,10 +165,8 @@
                 @endif
             </span>
         </div>
-        <a
-            href="{{ route('reports.customers', request()->only('start_date', 'end_date')) }}"
-            class="btn btn-outline-secondary"
-        >
+        <a href="{{ route('reports.customers', request()->only('start_date', 'end_date')) }}"
+            class="btn btn-outline-secondary">
             <i class="fa-solid fa-arrow-left me-1"></i> Back to Customer Report
         </a>
     </div>
@@ -89,17 +174,14 @@
     {{-- filters --}}
     <div class="card mb-3 border-0 shadow-sm">
         <div class="card-body">
-            <form
-                action="{{ route('reports.customers.show', $customer->id) }}"
-                method="GET"
-                class="row g-3 align-items-end"
-            >
-                <div class="col-md-3">
-                    <label class="form-label fw-semibold">Payment Status</label>
-                    <select name="payment_status[]" class="form-select" multiple size="3">
-                        @foreach (['pending' => 'Pending', 'partial' => 'Partial', 'paid' => 'Paid'] as $v => $l)
-                            <option value="{{ $v }}" {{ in_array($v, $selectedStatus) ? 'selected' : '' }}>
-                                {{ $l }}
+            <form action="{{ route('reports.customers.show', $customer->id) }}" method="GET"
+                class="row g-3 align-items-end">
+                <div class="col-md-3 payment-field">
+                    <label for="payment_status" class="form-label fw-semibold">Payment Status</label>
+                    <select id="payment_status" name="payment_status[]" multiple="multiple">
+                        @foreach (['pending' => 'Pending', 'partial' => 'Partial', 'paid' => 'Paid'] as $value => $label)
+                            <option value="{{ $value }}" {{ in_array($value, $selectedStatus) ? 'selected' : '' }}>
+                                {{ $label }}
                             </option>
                         @endforeach
                     </select>
@@ -116,8 +198,8 @@
                     <button type="submit" class="btn btn-primary">
                         <i class="fa-solid fa-magnifying-glass me-1"></i> Show
                     </button>
-                    <a href="{{ route('reports.customers.show', $customer->id) }}" class="btn btn-outline-secondary"
-                        >Reset</a>
+                    <a href="{{ route('reports.customers.show', $customer->id) }}"
+                        class="btn btn-outline-secondary">Reset</a>
                 </div>
             </form>
         </div>
@@ -197,11 +279,9 @@
                                 <td class="text-muted fw-bold ps-3">{{ $sales->firstItem() + $loop->index }}</td>
                                 <td>
                                     {{-- opens the invoice popup (href is only a fallback if JavaScript fails) --}}
-                                    <a
-                                        href="{{ route('sales.show', $sale->id) }}"
+                                    <a href="{{ route('sales.show', $sale->id) }}"
                                         class="view-sale-btn fw-bold text-primary text-decoration-none"
-                                        data-url="{{ route('sales.show', $sale->id) }}"
-                                    >
+                                        data-url="{{ route('sales.show', $sale->id) }}">
                                         <i class="fa-solid fa-receipt"></i> {{ $sale->reference_no }}
                                     </a>
                                 </td>
@@ -213,7 +293,8 @@
                                 <td class="text-success fw-bold text-end">${{ number_format($paid, 2) }}</td>
                                 <td class="text-danger fw-bold text-end">${{ number_format($grand - $paid, 2) }}</td>
                                 <td class="text-center">
-                                    <span class="badge {{ $st === 'paid' ? 'bg-success' : ($st === 'partial' ? 'bg-warning text-dark' : 'bg-danger') }}">{{ ucfirst($st) }}</span>
+                                    <span
+                                        class="badge {{ $st === 'paid' ? 'bg-success' : ($st === 'partial' ? 'bg-warning text-dark' : 'bg-danger') }}">{{ ucfirst($st) }}</span>
                                 </td>
                             </tr>
                         @empty
@@ -243,7 +324,8 @@
                 <div class="card-footer border-top-0 bg-white py-3">
                     <div class="d-flex justify-content-between align-items-center">
                         <div class="small text-muted">
-                            Showing {{ $sales->firstItem() }} to {{ $sales->lastItem() }} of {{ $sales->total() }} results
+                            Showing {{ $sales->firstItem() }} to {{ $sales->lastItem() }} of {{ $sales->total() }}
+                            results
                         </div>
                         <div>{{ $sales->appends(request()->query())->links('pagination::bootstrap-4') }}</div>
                     </div>
@@ -275,7 +357,17 @@
     </div>
 
     <script>
-        document.addEventListener('DOMContentLoaded', function () {
+        $(document).ready(function() {
+            $('#payment_status').select2({
+                theme: 'default',
+                width: '100%',
+                closeOnSelect: false,
+                placeholder: 'Select payment status',
+                dropdownCssClass: 'payment-dropdown',
+            });
+        });
+
+        document.addEventListener('DOMContentLoaded', function() {
             const saleModalEl = document.getElementById('saleDetailModal');
             document.body.appendChild(saleModalEl); // top level of the page, so printing can hide everything else
             const saleModal = new bootstrap.Modal(saleModalEl);
@@ -283,7 +375,7 @@
             const saleModalFull = document.getElementById('saleModalFull');
             let lastClick = 0;
 
-            document.addEventListener('click', function (e) {
+            document.addEventListener('click', function(e) {
                 const link = e.target.closest('.view-sale-btn');
                 if (!link) return;
                 e.preventDefault();
