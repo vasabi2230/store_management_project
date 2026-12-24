@@ -3,73 +3,67 @@
 @section('title', 'Customers - Store Manager')
 
 @section('content')
-    <div class="d-flex justify-content-between align-items-center mb-4 border-0 p-2 shadow-sm">
-        <h3 class="fw-bold text-dark">Customer Management</h3>
-        <div class="d-flex gap-2">
-            <div class="dropdown">
-                <button class="btn btn-primary dropdown-toggle px-3" type="button" data-bs-toggle="dropdown">
-                    <i class="fa-solid fa-bolt me-1"></i> Actions
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end">
-                    <li>
-                        <a href="{{ route('customers.create') }}" class="dropdown-item"
-                            ><i class="fa-solid fa-plus me-1"></i> Add Product</a>
-                    </li>
-                    <li>
-                        <button type="button" class="dropdown-item" onclick="exportSelectedCustomers()">
-                            <i class="fa-solid fa-file-arrow-down me-2"></i> Export Selected
-                        </button>
-                    </li>
-                    <li>
-                        <button
-                            type="button"
-                            class="dropdown-item"
-                            data-bs-toggle="modal"
-                            data-bs-target="#importExcelModal"
-                        >
-                            <i class="fa-solid fa-file-arrow-down me-2"></i>Import From Excel File
-                        </button>
-                    </li>
-                </ul>
+    <div class="card mb-3 border-0 shadow-sm">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <div>
+                <h3 class="fw-bold mb-0 text-dark">Customer Management</h3>
+                <span class="text-muted">You can download the table as excel & You can import data using excel file.</span>
             </div>
+                <div class="dropdown">
+                    <button class="btn btn-outline-secondary dropdown-toggle btn-sm" type="button" data-bs-toggle="dropdown">
+                        <i class="fa-solid fa-bolt me-1"></i> Actions
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li>
+                            <a href="{{ route('customers.create') }}" class="dropdown-item"><i
+                                    class="fa-solid fa-plus me-1"></i> Add Product</a>
+                        </li>
+                        <li>
+                            <button type="button" class="dropdown-item" onclick="exportSelectedCustomers()">
+                                <i class="fa-solid fa-file-arrow-down me-2"></i> Export Selected
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" class="dropdown-item" data-bs-toggle="modal"
+                                data-bs-target="#importExcelModal">
+                                <i class="fa-solid fa-file-arrow-down me-2"></i>Import From Excel File
+                            </button>
+                        </li>
+                    </ul>
+                </div>
         </div>
-    </div>
+        </div>
+        {{-- @if (session('success'))
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                <i class="fa-solid fa-circle-check me-2"></i>{{ session('success') }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        @endif
 
-    @if (session('success'))
-        <div class="alert alert-success alert-dismissible fade show" role="alert">
-            <i class="fa-solid fa-circle-check me-2"></i>{{ session('success') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-    @endif
+        @if (session('error'))
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                <i class="fa-solid fa-triangle-exclamation me-2"></i>{{ session('error') }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        @endif
+        @if ($errors->any())
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                <ul class="mb-0 ps-3">
+                    @foreach ($errors->all() as $error)
+                        <li><i class="fa-solid fa-exclamation me-1"></i> {{ $error }}</li>
+                    @endforeach
+                </ul>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        @endif
 
-    @if (session('error'))
-        <div class="alert alert-danger alert-dismissible fade show" role="alert">
-            <i class="fa-solid fa-triangle-exclamation me-2"></i>{{ session('error') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-    @endif
-    @if ($errors->any())
-        <div class="alert alert-danger alert-dismissible fade show" role="alert">
-            <ul class="mb-0 ps-3">
-                @foreach ($errors->all() as $error)
-                    <li><i class="fa-solid fa-exclamation me-1"></i> {{ $error }}</li>
-                @endforeach
-            </ul>
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-    @endif
-    <div class="">
-        <p>You can download the table as excel & You can import data using excel file.</p>
-    </div>
-
+     --}}
     <div class="row g-3 mb-4">
         <div class="col-lg-3 col-6">
             <div class="card h-100 border-0 shadow-sm">
                 <div class="card-body d-flex align-items-center gap-3">
-                    <div
-                        class="rounded-3 bg-info bg-opacity-10 text-info d-flex align-items-center justify-content-center"
-                        style="width: 48px; height: 48px"
-                    >
+                    <div class="rounded-3 bg-info bg-opacity-10 text-info d-flex align-items-center justify-content-center"
+                        style="width: 48px; height: 48px">
                         <i class="fa-solid fa-users fs-5"></i>
                     </div>
                     <div>
@@ -86,13 +80,8 @@
                 <!-- Show Entries Dropdown -->
                 <div class="d-flex align-items-center col-auto gap-2">
                     <span class="fw-semibold text-muted small">Show</span>
-                    <select
-                        name="per_page"
-                        id="perPageSelect"
-                        class="form-select form-select-sm"
-                        style="width: 80px"
-                        onchange="changePerPage(this.value)"
-                    >
+                    <select name="per_page" id="perPageSelect" class="form-select form-select-sm" style="width: 80px"
+                        onchange="changePerPage(this.value)">
                         <option value="10" {{ request('per_page') == 10 ? 'selected' : '' }}>10</option>
                         <option value="25" {{ request('per_page') == 25 ? 'selected' : '' }}>25</option>
                         <option value="50" {{ request('per_page') == 50 ? 'selected' : '' }}>50</option>
@@ -109,15 +98,9 @@
                             <span class="input-group-text border-end-0 bg-white">
                                 <i class="fa-solid fa-magnifying-glass text-muted"></i>
                             </span>
-                            <input
-                                type="text"
-                                name="search"
-                                id="liveSearchInput"
-                                class="form-control border-start-0 ps-0"
-                                placeholder="Search name, code, description..."
-                                value="{{ request('search') }}"
-                                autocomplete="off"
-                            />
+                            <input type="text" name="search" id="liveSearchInput"
+                                class="form-control border-start-0 ps-0" placeholder="Search name, code, description..."
+                                value="{{ request('search') }}" autocomplete="off" />
                         </div>
                     </form>
                 </div>
@@ -129,12 +112,8 @@
                 @method('DELETE')
                 <div class="card-header d-flex align-items-center justify-content-between bg-white py-2">
                     <span class="fw-bold text-secondary fs-6">Customer List</span>
-                    <button
-                        type="submit"
-                        class="btn btn-danger btn-sm rounded-2 d-none"
-                        id="bulkDeleteBtn"
-                        onclick="return confirm('Are you sure you want to delete selected customers?');"
-                    >
+                    <button type="submit" class="btn btn-danger btn-sm rounded-2 d-none" id="bulkDeleteBtn"
+                        onclick="return confirm('Are you sure you want to delete selected customers?');">
                         <i class="fa-solid fa-trash me-1"></i> Delete Selected
                     </button>
                 </div>
@@ -159,40 +138,31 @@
                                     @forelse ($customers as $customer)
                                         <tr>
                                             <td class="ps-3">
-                                                <input
-                                                    class="form-check-input customer-checkbox"
-                                                    type="checkbox"
-                                                    name="selected_customer[]"
-                                                    value="{{ $customer->id }}"
-                                                />
+                                                <input class="form-check-input customer-checkbox" type="checkbox"
+                                                    name="selected_customer[]" value="{{ $customer->id }}" />
                                             </td>
                                             <td class="fw-semibold">{{ $customer->name }}</td>
                                             <td>{{ $customer->phone ?? 'N/A' }}</td>
                                             <td>{{ $customer->email ?? 'N/A' }}</td>
                                             <td>{{ $customer->address ?? 'N/A' }}</td>
                                             <td class="pe-4 text-end">
-                                                <button
-                                                    type="button"
+                                                <button type="button"
                                                     class="btn edit-customer-btn btn-sm btn-outline-secondary me-1"
-                                                    data-id="{{ $customer->id }}"
-                                                    data-name="{{ $customer->name }}"
+                                                    data-id="{{ $customer->id }}" data-name="{{ $customer->name }}"
                                                     data-phone="{{ addslashes($customer->phone ?? '') }}"
                                                     data-email="{{ $customer->email }}"
-                                                    data-address="{{ $customer->address }}"
-                                                >
+                                                    data-address="{{ $customer->address }}">
                                                     <i class="fa-solid fa-pen"></i>
-                                                    <button
-                                                        type="button"
-                                                        class="btn btn-danger btn-sm"
-                                                        onclick="confirmDelete({{ $customer->id }}, '{{ addslashes($customer->name) }}')"
-                                                    >
+                                                    <button type="button" class="btn btn-danger btn-sm"
+                                                        onclick="confirmDelete({{ $customer->id }}, '{{ addslashes($customer->name) }}')">
                                                         <i class="fa-solid fa-trash"></i>
                                                     </button>
                                             </td>
                                         </tr>
                                     @empty
                                         <tr>
-                                            <td colspan="6" class="text-muted py-4 text-center">No customers found.</td>
+                                            <td colspan="6" class="text-muted py-4 text-center">No customers found.
+                                            </td>
                                         </tr>
                                     @endforelse
                                 </tbody>
@@ -204,7 +174,8 @@
                     <div class="card-footer border-top-0 bg-white py-3">
                         <div class="d-flex justify-content-between align-items-center">
                             <div class="small text-muted">
-                                Showing {{ $customers->firstItem() }} to {{ $customers->lastItem() }} of {{ $customers->total() }} results
+                                Showing {{ $customers->firstItem() }} to {{ $customers->lastItem() }} of
+                                {{ $customers->total() }} results
                             </div>
                             <div>{{ $customers->links('pagination::bootstrap-4') }}</div>
                         </div>
@@ -253,48 +224,28 @@
                         @method('PUT')
                         <div class="p-4">
                             <div class="mb-3">
-                                <label for="name" class="form-label fw-semibold"
-                                    >Customer Name <span class="text-danger">*</span></label>
-                                <input
-                                    type="text"
-                                    class="form-control"
-                                    id="modalName"
-                                    name="name"
-                                    placeholder="e.g. General Customer / John Doe"
-                                />
+                                <label for="name" class="form-label fw-semibold">Customer Name <span
+                                        class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="modalName" name="name"
+                                    placeholder="e.g. General Customer / John Doe" />
                             </div>
                             <div class="mb-3">
-                                <label for="phone" class="form-label fw-semibold"
-                                    >Customer Phone <span class="text-danger">*</span></label>
-                                <input
-                                    type="number"
-                                    class="form-control"
-                                    id="modalphone"
-                                    name="phone"
-                                    placeholder="e.g. +855"
-                                />
+                                <label for="phone" class="form-label fw-semibold">Customer Phone <span
+                                        class="text-danger">*</span></label>
+                                <input type="number" class="form-control" id="modalphone" name="phone"
+                                    placeholder="e.g. +855" />
                             </div>
                             <div class="mb-3">
-                                <label for="email" class="form-label fw-semibold"
-                                    >Customer Email<span class="text-danger">*</span></label>
-                                <input
-                                    type="email"
-                                    class="form-control"
-                                    id="modalemail"
-                                    name="email"
-                                    placeholder="e.g. your@gmail.com"
-                                />
+                                <label for="email" class="form-label fw-semibold">Customer Email<span
+                                        class="text-danger">*</span></label>
+                                <input type="email" class="form-control" id="modalemail" name="email"
+                                    placeholder="e.g. your@gmail.com" />
                             </div>
                             <div class="mb-3">
-                                <label for="name" class="form-label fw-semibold"
-                                    >Customer address <span class="text-danger">*</span></label>
-                                <input
-                                    type="text"
-                                    class="form-control"
-                                    id="modaladdress"
-                                    name="address"
-                                    placeholder="e.g. 271...."
-                                />
+                                <label for="name" class="form-label fw-semibold">Customer address <span
+                                        class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="modaladdress" name="address"
+                                    placeholder="e.g. 271...." />
                             </div>
                         </div>
                         <div class="modal-footer border-top-0 pt-0">
@@ -340,7 +291,7 @@
             </div>
         </div>
         <script>
-            document.addEventListener('DOMContentLoaded', function () {
+            document.addEventListener('DOMContentLoaded', function() {
                 const editModalElement = document.getElementById('editCustomerModal');
                 if (!editModalElement) return;
 
@@ -380,19 +331,19 @@
                 }
 
                 // Search when the user stops typing
-                searchInput.addEventListener('input', function () {
+                searchInput.addEventListener('input', function() {
                     clearTimeout(timer);
                     timer = setTimeout(searchNow, 300);
                 });
 
                 // Enter key: search without reloading
-                searchForm.addEventListener('submit', function (e) {
+                searchForm.addEventListener('submit', function(e) {
                     e.preventDefault();
                     searchNow();
                 });
 
                 // Pagination links: load the next page without reloading
-                listWrap.addEventListener('click', function (e) {
+                listWrap.addEventListener('click', function(e) {
                     const link = e.target.closest('.pagination a');
                     if (!link) return;
                     e.preventDefault();
@@ -402,28 +353,28 @@
                 function toggleBulkState() {
                     const checkedCount = document.querySelectorAll('.customer-checkbox:checked').length;
                     if (bulkDeleteBtn) {
-                        checkedCount > 0
-                            ? bulkDeleteBtn.classList.remove('d-none')
-                            : bulkDeleteBtn.classList.add('d-none');
+                        checkedCount > 0 ?
+                            bulkDeleteBtn.classList.remove('d-none') :
+                            bulkDeleteBtn.classList.add('d-none');
                     }
                 }
 
                 if (selectAll) {
-                    selectAll.addEventListener('change', function () {
+                    selectAll.addEventListener('change', function() {
                         customerCheckboxes.forEach((cb) => (cb.checked = this.checked));
                         toggleBulkState();
                     });
                 }
 
                 customerCheckboxes.forEach((cb) => {
-                    cb.addEventListener('change', function () {
+                    cb.addEventListener('change', function() {
                         toggleBulkState();
                         if (!this.checked && selectAll) selectAll.checked = false;
                     });
                 });
 
                 document.querySelectorAll('.edit-customer-btn').forEach((button) => {
-                    button.addEventListener('click', function () {
+                    button.addEventListener('click', function() {
                         const customerID = this.dataset.id;
                         const customerName = this.dataset.name;
                         const customerPhone = this.dataset.phone;
@@ -449,6 +400,7 @@
                 const deleteModal = new bootstrap.Modal(document.getElementById('deleteConfirmModal'));
                 deleteModal.show();
             }
+
             function changePerPage(value) {
                 const url = new URL(window.location.href);
                 url.searchParams.set('per_page', value);
@@ -469,4 +421,4 @@
             }
         </script>
 
-@endsection
+    @endsection

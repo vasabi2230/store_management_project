@@ -21,7 +21,7 @@
 @endif --}}
 
     <div class="card mb-3 border-0 shadow-sm">
-        <div class="card-header d-flex justify-content-between align-items-center">
+        <div class="card-header d-flex justify-content-between align-items-center ">
             <div>
                 <h3 class="fw-bold text-dark mb-0">Warehouses</h3>
                 <span class="text-muted small">You can download the table as excel & You can import data using excel file.</span>

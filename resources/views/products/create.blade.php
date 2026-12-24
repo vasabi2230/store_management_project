@@ -199,7 +199,7 @@
                         >Description <span class="text-danger">*</span></label>
                     <textarea
                         type="text"
-                        name="descritpion"
+                        name="description"
                         id="description"
                         class="form-control"
                         style="height: 100px"

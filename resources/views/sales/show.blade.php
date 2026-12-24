@@ -178,12 +178,12 @@
                         @foreach ($sale->items as $index => $item)
                             <tr>
                                 <td class="fw-bold text-muted text-center">{{ $index + 1 }}</td>
-                                <td>
-                                    <span class="fw-semibold">{{ $item->product->name ?? 'Product' }}</span>
+                                <td width="50%">
+                                    <span class="fw-semibold">{{ $item->product->name ?? 'Product' }} - {{ $item->product->unit->name ?? '' }}</span>
                                 </td>
                                 <td class="text-end">${{ number_format($item->unit_price, 2) }}</td>
                                 <td class="text-center">
-                                    {{ rtrim(rtrim(number_format($item->quantity, 2), '0'), '.') }} {{ $item->product->unit->name ?? '' }}
+                                    {{ rtrim(rtrim(number_format($item->quantity, 2), '0'), '.') }}
                                 </td>
                                 <td class="fw-bold text-end">${{ number_format($item->subtotal, 2) }}</td>
                             </tr>

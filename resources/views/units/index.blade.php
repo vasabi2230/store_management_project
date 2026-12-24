@@ -3,14 +3,15 @@
 @section('title', 'Units - Store Manager')
 
 @section('content')
-    <div class="d-flex justify-content-between align-items-center mb-4 border-0 p-2 shadow-sm">
+<div class="card mb-3 border-0 shadow-sm">
+    <div class="card-header d-flex justify-content-between align-items-center">
         <h3 class="fw-bold text-dark">Unit Management</h3>
         <a href="{{ route('units.create') }}" class="btn btn-secondary">
             <i class="fa-solid fa-plus me-1"></i> Add Unit
         </a>
     </div>
 
-    @if (session('success'))
+    {{-- @if (session('success'))
         <div class="alert alert-success alert-dismissible fade show" role="alert">
             <i class="fa-solid fa-circle-check me-2"></i>{{ session('success') }}
             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
@@ -26,7 +27,7 @@
             </ul>
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
-    @endif
+    @endif --}}
 
     <div class="card border-0 shadow-sm">
         <div class="card-body p-0">
@@ -160,7 +161,7 @@
             </div>
         </div>
     </div>
-
+</div>
     <script>
         function confirmDelete(id, name) {
             document.getElementById('deleteUnitName').textContent = '"' + name + '"';

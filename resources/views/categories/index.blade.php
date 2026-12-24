@@ -3,11 +3,12 @@
 @section('title', 'Categories - Store Manager')
 
 @section('content')
-    <div class="d-flex justify-content-between align-items-center mb-4 border-0 p-2 shadow-sm">
+      <div class="card mb-3 border-0 shadow-sm">
+        <div class="card-header d-flex justify-content-between align-items-center">
         <h3 class="fw-bold text-dark">Category Management</h3>
         <div class="d-flex gap-2">
             <div class="dropdown">
-                <button class="btn btn-primary dropdown-toggle px-3" type="button" data-bs-toggle="dropdown">
+                <button class="btn btn-outline-secondary dropdown-toggle btn-sm" type="button" data-bs-toggle="dropdown">
                     <i class="fa-solid fa-bolt me-1"></i> Actions
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end col-auto shadow-sm">
@@ -33,9 +34,9 @@
             </div>
         </div>
     </div>
-
+      </div>
     <!-- Alert Containers -->
-    <div id="jsAlertContainer"></div>
+    {{-- <div id="jsAlertContainer"></div>
 
     @if (session('success'))
         <div class="alert alert-success alert-dismissible fade show" role="alert">
@@ -53,7 +54,7 @@
             </ul>
             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
-    @endif
+    @endif --}}
 
     <div class="card border-0 shadow-sm">
         <!-- Top Filter Bar -->
@@ -345,7 +346,6 @@
             </div>
         </div>
     </div>
-
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             const selectAll = document.getElementById('selectAll');

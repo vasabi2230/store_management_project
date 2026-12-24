@@ -78,9 +78,8 @@ class ProductController extends Controller
             'unit_id' => 'nullable|exists:tbl_units,id',
             'cost' => 'required|numeric|min:0',
             'price' => 'required|numeric|min:0',
-            'quantity' => 'required|integer|min:0',
             'description' => 'nullable|string',
-            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
+            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp',
         ]);
 
         $imagePath = null;
@@ -98,7 +97,6 @@ class ProductController extends Controller
             'unit_id' => $request->unit_id,
             'cost' => $request->filled('cost') ? $request->cost : 0,
             'price' => $request->filled('price') ? $request->price : 0,
-            'quantity' => $request->filled('quantity') ? $request->quantity : 0,
             'description' => $request->filled('description') ? $request->description : 'N/A',
             'image' => $imagePath,
         ]);
@@ -133,9 +131,8 @@ class ProductController extends Controller
             'unit_id' => 'nullable|exists:tbl_units,id',
             'cost' => 'required|numeric|min:0',
             'price' => 'required|numeric|min:0',
-            'quantity' => 'required|integer|min:0',
             'description' => 'nullable|string',
-            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
+            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp',
         ]);
 
         if ($request->hasFile('image')) {

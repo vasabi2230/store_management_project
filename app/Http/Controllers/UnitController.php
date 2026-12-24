@@ -59,4 +59,10 @@ class UnitController extends Controller
 
         return redirect()->route('units.index')->with('success', 'Unit updated successfully!');
     }
+    public function destroy(Unit $unit)
+    {
+        $unit->delete();
+
+        return redirect()->route('units.index')->with('success', 'Unit deleted successfully!');
+    }
 }

@@ -144,6 +144,7 @@
                                     data-id="{{ $product->id }}"
                                     data-name="{{ $product->name }}"
                                     data-code="{{ $product->code }}"
+                                    data-unit="{{ $product->unit->name ?? '' }}"
                                     data-price="{{ $product->price }}"
                                     data-qty="{{ $product->quantity }}"
                                 >
@@ -151,6 +152,8 @@
                                         <strong class="text-primary">[{{ $product->code }}]</strong>
                                         <span class="fw-bold text-dark me-2">{{ $product->name }}</span>
                                         <small class="text-muted">({{ $catName }})</small>
+                                        <small> - </small>
+                                        <small class="text-muted">({{ $product->unit->name ?? 'N/A' }})</small>
                                     </div>
                                     <div>
                                         <span class="badge bg-secondary">Stock: {{ $product->quantity }}</span>
@@ -425,6 +428,7 @@
                 if (text.length > 0) {
                     searchItems.forEach((item) => {
                         const code = String(item.dataset.code || '').toLowerCase();
+                        const unit= String(item.dataset.unit || '').toLowerCase();
                         const name = String(item.dataset.name || '').toLowerCase();
 
                         if (code.includes(text) || name.includes(text)) {
@@ -446,6 +450,7 @@
                 item.addEventListener('click', function () {
                     const id = this.dataset.id;
                     const code = this.dataset.code;
+                    const unit = this.dataset.unit;
                     const name = this.dataset.name;
                     const price = parseFloat(this.dataset.price) || 0;
                     const stock = parseFloat(this.dataset.qty) || 0;
@@ -481,7 +486,7 @@
                     tr.innerHTML = `
                         <td class="row-number text-center align-middle fw-bold text-muted"></td>
                         <td class="align-middle">
-                            <strong>[${code}]</strong> ${name}
+                            <strong>[${code}]</strong> ${name} ${unit ? '<small class="text-muted">(' + unit + ')</small>' : ''}
                             <input type="hidden" name="items[${id}][product_id]" value="${id}">
                             <input type="hidden" name="items[${id}][subtotal]" class="row-subtotal-input" value="${price.toFixed(2)}">
                         </td>

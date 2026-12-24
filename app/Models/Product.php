@@ -23,6 +23,7 @@ class Product extends Model
         'price',
         'cost',
         'quantity',
+        'description',
         'image',
         'created_at',
         'updated_at',
