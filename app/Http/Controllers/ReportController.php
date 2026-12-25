@@ -271,6 +271,10 @@ class ReportController extends Controller
                 'items_qty'
             );
 
+        $refs = array_filter((array) $request->input('reference_no', []));
+        if ($refs) {
+            $query->whereIn('reference_no', $refs);
+        }
         $statuses = array_filter((array) $request->input('payment_status', []));
         if ($statuses) {
             $query->whereIn('payment_status', $statuses);
@@ -296,7 +300,10 @@ class ReportController extends Controller
 
         $sales = $query->orderByDesc('date')->orderByDesc('id')->paginate($perPage)->withQueryString();
 
-        return view('reports.customerinvoices', compact('customer', 'sales', 'totals'));
+         $allSales = Sale::where('customer_id', $customer->id)
+        ->orderByDesc('date')->orderByDesc('id')
+        ->get(['id', 'reference_no']);
+        return view('reports.customerinvoices', compact('customer', "allSales", 'sales', 'totals'));
     }
 
     /** Sum of item quantity per product, for parents (purchases / sales) dated between $from and $to. */

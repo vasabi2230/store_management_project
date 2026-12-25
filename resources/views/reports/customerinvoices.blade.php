@@ -16,7 +16,7 @@
             }
 
             /* the <ul> that holds the tags disappears as a box,
-                       so the tags and the typing field sit side by side in the row */
+                                                                                                                       so the tags and the typing field sit side by side in the row */
             .payment-field .select2-container--default .select2-selection--multiple .select2-selection__rendered {
                 display: contents !important;
             }
@@ -176,6 +176,18 @@
         <div class="card-body">
             <form action="{{ route('reports.customers.show', $customer->id) }}" method="GET"
                 class="row g-3 align-items-end">
+                <div class="col-md-3 payment-field">
+                    <label for="reference_no" class="form-label fw-semibold">Reference No</label>
+                    <select id="reference_no" name="reference_no[]" class="form-select js-example-basic-single">
+                        <option value="">Select Reference No</option>
+                        @foreach ($allSales as $sale)
+                            <option value="{{ $sale->reference_no }}"
+                                {{ in_array($sale->reference_no, (array) request('reference_no', [])) ? 'selected' : '' }}>
+                                {{ $sale->reference_no }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
                 <div class="col-md-3 payment-field">
                     <label for="payment_status" class="form-label fw-semibold">Payment Status</label>
                     <select id="payment_status" name="payment_status[]" multiple="multiple">
