@@ -16,7 +16,7 @@
             }
 
             /* the <ul> that holds the tags disappears as a box,
-                                                               so the tags and the typing field sit side by side in the row */
+                                                                               so the tags and the typing field sit side by side in the row */
             .payment-field .select2-container--default .select2-selection--multiple .select2-selection__rendered {
                 display: contents !important;
             }
@@ -506,6 +506,7 @@
                                             <i class="fa-solid fa-rotate-left"></i> {{ $ret->reference_no }}
                                         </a>
                                     </td>
+                                    <td>{{ $ret->branch->name ?? 'N/A' }}</td>
                                     <td>{{ $ret->date ? $ret->date->format('d-m-Y h:i') : '' }}</td>
                                     <td>{{ $sale->customer->name ?? 'N/A' }}</td>
                                     <td class="text-danger">-${{ number_format($retGross, 2) }}</td>

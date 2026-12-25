@@ -1,10 +1,11 @@
 @extends('layouts.app')
 
-@section('title', 'Invoice - '.$sale->reference_no)
+@section('title', 'Invoice - ' . $sale->reference_no)
 
 @section('content')
     <style>
         @media print {
+
             /* Remove layout parts completely (they no longer take space) */
             .sidebar,
             #sidebar,
@@ -74,10 +75,10 @@
 
         <div id="invoice-area" class="card border-0 bg-white p-4 shadow-sm">
             {{--
-            The styles for the invoice live INSIDE #invoice-area on purpose.
-            The popup on the sales list only copies #invoice-area, so a <style>
-            placed outside of it would never reach the popup (or its print).
-        --}}
+                The styles for the invoice live INSIDE #invoice-area on purpose.
+                The popup on the sales list only copies #invoice-area, so a <style>
+                placed outside of it would never reach the popup (or its print).
+            --}}
             <style>
                 /* title: line - INVOICE - line */
                 #invoice-area .inv-title {
@@ -86,10 +87,12 @@
                     gap: 28px;
                     margin-bottom: 28px;
                 }
+
                 #invoice-area .inv-title .line {
                     flex: 1;
                     border-top: 1.5px solid #000;
                 }
+
                 #invoice-area .inv-title h2 {
                     margin: 0;
                     font-weight: 700;
@@ -109,14 +112,17 @@
                     margin-bottom: 12px;
                     color: #000;
                 }
+
                 #invoice-area .inv-field:last-child {
                     margin-bottom: 0;
                 }
+
                 #invoice-area .inv-field .label {
                     font-weight: 600;
                     white-space: nowrap;
                     margin-right: 8px;
                 }
+
                 #invoice-area .inv-field .value {
                     flex: 1;
                     min-height: 1.5em;
@@ -124,6 +130,98 @@
                 }
             </style>
 
+            {{-- Return Information (Collapsible table — stays INSIDE #invoice-area so it works in popups too) --}}
+            {{-- Return Information (Matches SaleReturn -> items structure) --}}
+            @if ($sale->returns && $sale->returns->isNotEmpty())
+                <div class="d-print-none mb-3">
+                    {{-- Clickable Note --}}
+                    <div class="alert alert-info text-center fw-bold py-2 mb-0" role="button" style="cursor: pointer;"
+                        data-bs-toggle="collapse" data-bs-target="#saleReturnsCollapse" aria-expanded="false"
+                        aria-controls="saleReturnsCollapse">
+                        <i class="fa-solid fa-rotate-left me-1"></i>
+                        This invoice has {{ $sale->returns->count() }} return(s) for sale #{{ $sale->reference_no }}
+                        — <span class="text-decoration-underline">Click to view return details</span>
+                    </div>
+
+                    {{-- Expandable Return Table --}}
+                    <div class="collapse mt-2" id="saleReturnsCollapse">
+                        @foreach ($sale->returns as $saleReturn)
+                            <div class="card card-body p-3 border-info mb-2">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <h6 class="fw-bold mb-0">
+                                        Return #{{ $saleReturn->reference_no }}
+                                        <small class="text-muted fw-normal">
+                                            ({{ $saleReturn->date ? \Carbon\Carbon::parse($saleReturn->date)->format('d/m/Y') : '' }})
+                                        </small>
+                                    </h6>
+                                    <a href="{{ route('sale-returns.show', $saleReturn->id) }}"
+                                        class="btn btn-sm btn-outline-info text-dark text-decoration-none">
+                                        <i class="fa-solid fa-up-right-from-square me-1"></i> View Return Invoice
+                                    </a>
+                                </div>
+
+                                <div class="table-responsive">
+                                    <table class="table table-bordered align-middle mb-0">
+                                        <thead class="table-light">
+                                            <tr style="border: 2px solid black;">
+                                                <th class="bg-secondary text-center text-black" style="width: 5%;">No</th>
+                                                <th class="bg-secondary text-black">Product Details</th>
+                                                <th class="bg-secondary text-end text-black" style="width: 15%;">Unit Price
+                                                </th>
+                                                <th class="bg-secondary text-center text-black" style="width: 15%;">Quantity
+                                                </th>
+                                                <th class="bg-secondary text-end text-black" style="width: 20%;">Subtotal
+                                                </th>
+                                            </tr>
+                                        </thead>
+                                        <tbody style="border: 1px solid black;">
+                                            @foreach ($saleReturn->items as $index => $item)
+                                                <tr>
+                                                    <td class="text-center fw-bold text-muted">{{ $index + 1 }}</td>
+                                                    <td>
+                                                        <span class="fw-semibold">{{ $item->product->name ?? 'Product' }} -
+                                                            {{ $item->product->unit->name ?? '' }}</span>
+                                                    </td>
+                                                    <td class="text-end">${{ number_format($item->unit_price, 2) }}</td>
+                                                    <td class="text-danger fw-bold text-center">
+                                                        -{{ rtrim(rtrim(number_format((float) $item->quantity, 2), '0'), '.') ?: '0' }}
+                                                    </td>
+                                                    <td class="text-danger fw-bold text-end">
+                                                        -${{ number_format($item->subtotal, 2) }}
+                                                    </td>
+                                                </tr>
+                                            @endforeach
+                                        </tbody>
+                                        <tfoot class="fw-bold">
+                                            <tr>
+                                                <td colspan="4" class="text-uppercase text-end" style="padding: 5px;">
+                                                    Total Return:</td>
+                                                <td class="text-danger text-end" style="padding: 5px;">
+                                                    -${{ number_format($saleReturn->total, 2) }}
+                                                </td>
+                                            </tr>
+                                            @if ($saleReturn->refund_amount > 0)
+                                                <tr>
+                                                    <td colspan="4" class="text-uppercase text-end"
+                                                        style="padding: 5px;">Refunded:</td>
+                                                    <td class="text-danger text-end" style="padding: 5px;">
+                                                        -${{ number_format($saleReturn->refund_amount, 2) }}
+                                                    </td>
+                                                </tr>
+                                            @endif
+                                        </tfoot>
+                                    </table>
+                                </div>
+
+                                @if ($saleReturn->note)
+                                    <div class="mt-2"><span class="fw-semibold">Note :</span> {{ $saleReturn->note }}
+                                    </div>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
             <!-- Title -->
             <div class="inv-title">
                 <div class="line"></div>
@@ -134,7 +232,7 @@
             <!-- Customer / Reference box -->
             <div class="inv-info">
                 <div class="d-flex" style="width: 100%">
-                    <div class="" style="border: 2px solid black; border-radius: 5px; padding: 10px; width: 58%">
+                    <div style="border: 2px solid black; border-radius: 5px; padding: 10px; width: 58%">
                         <div class="inv-field">
                             <span class="label">Customer Name :</span>
                             <span class="value">{{ $sale->customer->name ?? '' }}</span>
@@ -149,14 +247,15 @@
                         </div>
                     </div>
                     <div style="width: 2%"></div>
-                    <div class="" style="border: 2px solid black; border-radius: 5px; padding: 10px; width: 40%">
+                    <div style="border: 2px solid black; border-radius: 5px; padding: 10px; width: 40%">
                         <div class="inv-field">
                             <span class="label">Reference No :</span>
                             <span class="value">{{ $sale->reference_no }}</span>
                         </div>
                         <div class="inv-field">
                             <span class="label">Date :</span>
-                            <span class="value">{{ $sale->date ? Carbon\Carbon::parse($sale->date)->format('d/m/Y') : '' }}</span>
+                            <span
+                                class="value">{{ $sale->date ? \Carbon\Carbon::parse($sale->date)->format('d/m/Y') : '' }}</span>
                         </div>
                     </div>
                 </div>
@@ -179,7 +278,8 @@
                             <tr>
                                 <td class="fw-bold text-muted text-center">{{ $index + 1 }}</td>
                                 <td width="50%">
-                                    <span class="fw-semibold">{{ $item->product->name ?? 'Product' }} - {{ $item->product->unit->name ?? '' }}</span>
+                                    <span class="fw-semibold">{{ $item->product->name ?? 'Product' }} -
+                                        {{ $item->product->unit->name ?? '' }}</span>
                                 </td>
                                 <td class="text-end">${{ number_format($item->unit_price, 2) }}</td>
                                 <td class="text-center">
@@ -191,19 +291,11 @@
                     </tbody>
                     <tfoot class="fw-bold">
                         <tr>
-                            <td
-                                colspan="2"
-                                style="
-                                    border-bottom: 1px solid#fff;
-                                    border-left: 1px solid#fff;
-                                    border-right: 1px solid#000;
-                                "
-                            ></td>
-                            <td
-                                colspan="2"
-                                class="text-uppercase text-end"
-                                style="padding: 2px; font-size: 14px; border: 1px solid black"
-                            >
+                            <td colspan="2"
+                                style="border-bottom: 1px solid #fff; border-left: 1px solid #fff; border-right: 1px solid #000;">
+                            </td>
+                            <td colspan="2" class="text-uppercase text-end"
+                                style="padding: 2px; font-size: 14px; border: 1px solid black">
                                 Grand Total:
                             </td>
                             <td class="text-primary text-end" style="padding: 2px; border: 1px solid black">
@@ -211,59 +303,35 @@
                             </td>
                         </tr>
                         <tr>
-                            <td
-                                colspan="2"
-                                style="
-                                    border-bottom: 1px solid#fff;
-                                    border-left: 1px solid#fff;
-                                    border-right: 1px solid#000;
-                                "
-                            ></td>
-                            <td
-                                colspan="2"
-                                class="text-uppercase text-end"
-                                style="padding: 2px; font-size: 14px; border: 1px solid black"
-                            >
+                            <td colspan="2"
+                                style="border-bottom: 1px solid #fff; border-left: 1px solid #fff; border-right: 1px solid #000;">
+                            </td>
+                            <td colspan="2" class="text-uppercase text-end"
+                                style="padding: 2px; font-size: 14px; border: 1px solid black">
                                 Paid Amount:
                             </td>
                             <td class="text-success text-end" style="padding: 2px; border: 1px solid black">
-                                {{ number_format($sale->paid_amount) }}
+                                ${{ number_format($sale->paid_amount ?? 0, 2) }}
                             </td>
                         </tr>
                         <tr>
-                            <td
-                                colspan="2"
-                                style="
-                                    border-bottom: 1px solid#fff;
-                                    border-left: 1px solid#fff;
-                                    border-right: 1px solid#000;
-                                "
-                            ></td>
-                            <td
-                                colspan="2"
-                                class="text-uppercase text-end"
-                                style="padding: 2px; font-size: 14px; border: 1px solid black"
-                            >
+                            <td colspan="2"
+                                style="border-bottom: 1px solid #fff; border-left: 1px solid #fff; border-right: 1px solid #000;">
+                            </td>
+                            <td colspan="2" class="text-uppercase text-end"
+                                style="padding: 2px; font-size: 14px; border: 1px solid black">
                                 Paid:
                             </td>
                             <td class="text-success text-end" style="padding: 2px; border: 1px solid black">
-                                ${{ number_format($sale->paid, 2) }}
+                                ${{ number_format($sale->paid ?? 0, 2) }}
                             </td>
                         </tr>
                         <tr>
-                            <td
-                                colspan="2"
-                                style="
-                                    border-bottom: 1px solid#fff;
-                                    border-left: 1px solid#fff;
-                                    border-right: 1px solid#000;
-                                "
-                            ></td>
-                            <td
-                                colspan="2"
-                                class="text-uppercase text-end"
-                                style="padding: 2px; font-size: 14px; border: 1px solid black"
-                            >
+                            <td colspan="2"
+                                style="border-bottom: 1px solid #fff; border-left: 1px solid #fff; border-right: 1px solid #000;">
+                            </td>
+                            <td colspan="2" class="text-uppercase text-end"
+                                style="padding: 2px; font-size: 14px; border: 1px solid black">
                                 Balance:
                             </td>
                             <td class="text-danger text-end" style="padding: 2px; border: 1px solid black">
@@ -274,19 +342,19 @@
                 </table>
                 <div>
                     <div class="row g-4 d-flex mt-5">
-                        <div class="d-block col-3 text-center" style="">
+                        <div class="d-block col-3 text-center">
                             <hr />
                             <p>អ្នកចេញវិក្កយប័ត្រ</p>
                         </div>
-                        <div class="d-block col-3 text-center" style="">
+                        <div class="d-block col-3 text-center">
                             <hr />
                             <p>អ្នករៀបចំទំនិញ</p>
                         </div>
-                        <div class="d-block col-3 text-center" style="">
+                        <div class="d-block col-3 text-center">
                             <hr />
                             <p>អ្នកដឹក</p>
                         </div>
-                        <div class="d-block col-3 text-center" style="">
+                        <div class="d-block col-3 text-center">
                             <hr />
                             <p>អ្នកទទួល</p>
                         </div>

@@ -1,13 +1,14 @@
 @extends('layouts.app')
 
-@section('title', 'Return Invoice - '.$saleReturn->reference_no)
+@section('title', 'Return Invoice - ' . $saleReturn->reference_no)
 
 @section('content')
     @php
-        $fmt = fn ($n) => rtrim(rtrim(number_format((float) $n, 2), '0'), '.') ?: '0';
+        $fmt = fn($n) => rtrim(rtrim(number_format((float) $n, 2), '0'), '.') ?: '0';
     @endphp
     <style>
         @media print {
+
             .sidebar,
             #sidebar,
             aside,
@@ -21,6 +22,7 @@
             .d-print-none {
                 display: none !important;
             }
+
             html,
             body {
                 background: #fff !important;
@@ -28,16 +30,19 @@
                 margin: 0 !important;
                 padding: 0 !important;
             }
+
             body *:not(#return-area):not(#return-area *) {
                 margin-left: 0 !important;
                 padding-top: 0 !important;
                 padding-bottom: 0 !important;
             }
+
             .container {
                 max-width: 100% !important;
                 margin: 0 !important;
                 padding: 0 !important;
             }
+
             #return-area {
                 box-shadow: none !important;
                 border: none !important;
@@ -45,10 +50,12 @@
                 width: 100% !important;
                 page-break-inside: avoid;
             }
+
             * {
                 -webkit-print-color-adjust: exact;
                 print-color-adjust: exact;
             }
+
             @page {
                 size: A4;
                 margin: 0;
@@ -74,33 +81,40 @@
                     gap: 28px;
                     margin-bottom: 28px;
                 }
+
                 #return-area .inv-title .line {
                     flex: 1;
                     border-top: 1.5px solid #000;
                 }
+
                 #return-area .inv-title h2 {
                     margin: 0;
                     font-weight: 700;
                     letter-spacing: 0.5px;
                     color: #000;
                 }
+
                 #return-area .inv-info {
                     margin-bottom: 10px;
                 }
+
                 #return-area .inv-field {
                     display: flex;
                     align-items: flex-end;
                     margin-bottom: 12px;
                     color: #000;
                 }
+
                 #return-area .inv-field:last-child {
                     margin-bottom: 0;
                 }
+
                 #return-area .inv-field .label {
                     font-weight: 600;
                     white-space: nowrap;
                     margin-right: 8px;
                 }
+
                 #return-area .inv-field .value {
                     flex: 1;
                     min-height: 1.5em;
@@ -109,11 +123,8 @@
             </style>
             @if ($saleReturn->sale)
                 <div class="d-print-none">
-                    <a
-                        href="{{ route('sales.show', $saleReturn->sale_id) }}"
-                        class="view-sale-btn text-decoration-none"
-                        data-url="{{ route('sales.show', $saleReturn->sale_id) }}"
-                    >
+                    <a href="{{ route('sales.show', $saleReturn->sale_id) }}" class="view-sale-btn text-decoration-none"
+                        data-url="{{ route('sales.show', $saleReturn->sale_id) }}">
                         <i class="fa-solid fa-up-right-from-square me-1"></i>
                         Go to original invoice {{ $saleReturn->sale->reference_no }}
                     </a>
@@ -177,10 +188,12 @@
                         @foreach ($saleReturn->items as $index => $item)
                             <tr>
                                 <td class="fw-bold text-muted text-center">{{ $index + 1 }}</td>
-                                <td><span class="fw-semibold">{{ $item->product->name ?? 'Product' }}</span></td>
+                                <td><span class="fw-semibold">{{ $item->product->name ?? 'Product' }} -
+                                        {{ $item->product->unit->name ?? '' }}</span>
+                                </td>
                                 <td class="text-end">${{ number_format($item->unit_price, 2) }}</td>
                                 <td class="text-danger fw-bold text-center">
-                                    -{{ $fmt($item->quantity) }} {{ $item->product->unit->name ?? '' }}
+                                    -{{ $fmt($item->quantity) }}
                                 </td>
                                 <td class="text-danger fw-bold text-end">-${{ number_format($item->subtotal, 2) }}</td>
                             </tr>

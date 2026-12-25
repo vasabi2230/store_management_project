@@ -18,27 +18,40 @@ class SaleReturnController extends Controller
     // ------------------------------------------------------------------
     // LIST
     // ------------------------------------------------------------------
-    public function index(Request $request)
+   public function index(Request $request)
     {
         $search = trim((string) $request->input('search'));
 
         $query = SaleReturn::with(['customer', 'sale']);
-                if ($search) {
-                    $query->where('reference_no', 'ILIKE', "%{$search}%")
-                        ->orWhereHas('customer', function ($q) use ($search) {
-                            $q->where('name', 'ILIKE', "%{$search}%");
-                        });
-            }
 
+        if ($search !== '') {
+            $query->where(function ($mainQuery) use ($search) {
+                $mainQuery->where('reference_no', 'ILIKE', "%{$search}%")
+                    ->orWhereHas('sale', function ($q) use ($search) {
+                        $q->where('reference_no', 'ILIKE', "%{$search}%");
+                    })
+                    ->orWhereHas('customer', function ($q) use ($search) {
+                        $q->where('name', 'ILIKE', "%{$search}%");
+                    });
+            });
+        }
 
-         if ($request->filled('customer_id')) {
+        if ($request->filled('reference_no')) {
+            $query->where('reference_no', 'ILIKE', '%' . $request->reference_no . '%');
+        }
+
+        if ($request->filled('customer_id')) {
             $query->where('customer_id', $request->customer_id);
         }
+
         $stats = [
             'count' => SaleReturn::count(),
             'total' => (float) SaleReturn::sum('total'),
         ];
+
+        $allSales = Sale::orderBy('reference_no')->get(['id', 'reference_no']);
         $customers = Customer::orderBy('name')->get();
+
         $count = (clone $query)->count();
         $perPage = $request->input('per_page', 10);
         $perPage = $perPage === 'all'
@@ -46,10 +59,12 @@ class SaleReturnController extends Controller
             : (in_array((int) $perPage, [10, 25, 50, 100], true) ? (int) $perPage : 10);
 
         $returns = $query->orderByDesc('reference_no')
-            ->paginate($perPage)->withQueryString();
+            ->paginate($perPage)
+            ->withQueryString();
 
-        return view('returns.index', compact('returns','customers', 'stats', 'search'));
-        }
+        return view('returns.index', compact('returns', 'allSales', 'customers', 'stats', 'search'));
+    }
+
     // ------------------------------------------------------------------
     // CREATE FORM: pick the invoice, then the page shows what can still be returned
     // ------------------------------------------------------------------
