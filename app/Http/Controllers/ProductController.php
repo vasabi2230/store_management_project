@@ -4,12 +4,15 @@ namespace App\Http\Controllers;
 
 use App\Exports\ProductsExport;
 use App\Imports\ProductsImport;
+use App\Models\Branch;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Unit;
+use App\Models\Warehouse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Maatwebsite\Excel\Facades\Excel;
+
 class ProductController extends Controller
 {
     public function index(Request $request)
@@ -17,7 +20,7 @@ class ProductController extends Controller
         $search = trim($request->input('search'));
         $perPage = $request->input('per_page', 25);
 
-        $query = Product::with(['category', 'unit']);
+        $query = Product::with(['category', 'unit', 'branch', 'warehouses']);
         if ($search) {
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'ILIKE', "%{$search}%")
@@ -27,14 +30,20 @@ class ProductController extends Controller
                     })
                     ->orWhereHas('unit', function ($unitQuery) use ($search) {
                         $unitQuery->where('name', 'ILIKE', "%{$search}%");
+                    })
+                    ->orWhereHas('branch', function ($branchQuery) use ($search) {
+                        $branchQuery->where('name', 'ILIKE', "%{$search}%");
                     });
 
-                if (strtolower($search) === 'n/a' || strtolower($search) === 'na') {
+                if (in_array(strtolower($search), ['n/a', 'na'], true)) {
                     $q->orWhereNull('category_id')
-                        ->orWhereNull('unit_id');
+                        ->orWhereNull('unit_id')
+                        ->orWhereNull('branch_id')
+                        ->orWhereNull('warehouses_id');
                 }
             });
         }
+
         if ($request->filled('name')) {
             $query->where('name', 'ILIKE', '%'.$request->name.'%');
         }
@@ -46,6 +55,7 @@ class ProductController extends Controller
         if ($request->filled('unit_id')) {
             $query->where('unit_id', $request->unit_id);
         }
+
         $categories = Category::orderBy('name')->get();
         $units = Unit::orderBy('name')->get();
         $products = $query->orderBy('category_id', 'asc')
@@ -65,8 +75,10 @@ class ProductController extends Controller
     {
         $categories = Category::all();
         $units = Unit::all();
+        $branches = Branch::all();
+        $warehouses = Warehouse::all();
 
-        return view('products.create', compact('categories', 'units'));
+        return view('products.create', compact('categories', 'units', 'branches', 'warehouses'));
     }
 
     public function store(Request $request)
@@ -80,6 +92,13 @@ class ProductController extends Controller
             'price' => 'required|numeric|min:0',
             'description' => 'nullable|string',
             'image' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp',
+            'branch_id' => 'nullable|exists:tbl_branches,id',
+            'warehouses_id' => ['nullable',Rule::exists('tbl_warehouses', 'id')->where(function ($query) use ($request) {
+                    if ($request->filled('branch_id')) {
+                        $query->where('branch_id', $request->branch_id);
+                    }
+                }),
+            ],
         ]);
 
         $imagePath = null;
@@ -99,6 +118,8 @@ class ProductController extends Controller
             'price' => $request->filled('price') ? $request->price : 0,
             'description' => $request->filled('description') ? $request->description : 'N/A',
             'image' => $imagePath,
+            'branch_id' => $request->branch_id,
+            'warehouses_id' => $request->warehouses_id,
         ]);
 
         return redirect()->route('products.index')->with('success', 'Product created successfully!');
@@ -106,7 +127,7 @@ class ProductController extends Controller
 
     public function show($id)
     {
-        $product = Product::with(['category', 'unit'])->findOrFail($id);
+        $product = Product::with(['category', 'unit', 'branch', 'warehouses'])->findOrFail($id);
 
         return view('products.show', compact('product'));
     }
@@ -116,8 +137,10 @@ class ProductController extends Controller
         $product = Product::findOrFail($id);
         $categories = Category::all();
         $units = Unit::all();
+        $branches = Branch::all();
+        $warehouses = Warehouse::all();
 
-        return view('products.edit', compact('product', 'categories', 'units'));
+        return view('products.edit', compact('product', 'categories', 'units', 'branches', 'warehouses'));
     }
 
     public function update(Request $request, $id)
@@ -133,6 +156,8 @@ class ProductController extends Controller
             'price' => 'required|numeric|min:0',
             'description' => 'nullable|string',
             'image' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp',
+            'branch_id' => 'nullable|exists:tbl_branches,id',
+            'warehouses_id' => 'nullable|exists:tbl_warehouses,id',
         ]);
 
         if ($request->hasFile('image')) {
