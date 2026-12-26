@@ -5,7 +5,7 @@
 @section('content')
     {{-- <!-- Container for JS Alerts -->
 <div id="jsAlertContainer"></div>
-@if(session('success'))
+@if (session('success'))
     <div class="alert alert-success alert-dismissible fade show" role="alert">
         <i class="fa-solid fa-circle-check me-2"></i>{{ session('success') }}
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
@@ -22,53 +22,44 @@
     <!-- TOP CONTROLS: OUTSIDE OF BULK FORM -->
     @php
         $hasFilter = request()->filled('name') || request()->filled('category_id') || request()->filled('unit_id');
+        $sumQTY = $products->sum(fn($s) => (float) ($s->quantity ?? 0));
     @endphp
 
     <div class="card mb-1 border-0 shadow-sm" style="border-radius: 0.5rem">
         <div class="card-header d-flex justify-content-between align-items-center">
             <div>
                 <h3 class="fw-bold text-dark mb-0"><i class="bi bi-box-seam menu-icon"></i> Product Inventory</h3>
-                <span class="text-muted small">You can download the table as excel & You can import data using excel file.</span>
+                <span class="text-muted small">You can download the table as excel & You can import data using excel
+                    file.</span>
             </div>
             <div class="d-flex align-items-center gap-3">
                 <span class="fw-semibold text-dark fs-6 d-flex align-items-center">
                     <i class="fa-solid fa-filter me-2"></i>Filter Products
                 </span>
                 <div class="dropdown">
-                    <button
-                        class="btn btn-outline-secondary btn-sm dropdown-toggle"
-                        type="button"
-                        data-bs-toggle="dropdown"
-                    >
+                    <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button"
+                        data-bs-toggle="dropdown">
                         <i class="fa-solid fa-bolt me-1"></i> Actions
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end">
                         <li>
-                            <a href="{{ route('products.create') }}" class="dropdown-item"
-                                ><i class="fa-solid fa-plus me-1"></i> Add Product</a>
+                            <a href="{{ route('products.create') }}" class="dropdown-item"><i
+                                    class="fa-solid fa-plus me-1"></i> Add Product</a>
                         </li>
                         <li>
-                            <a href="javascript:void(0)" id="exportExcelBtn" class="dropdown-item"
-                                ><i class="fa-solid fa-file-lines me-2"></i>Export To Excel File</a>
+                            <a href="javascript:void(0)" id="exportExcelBtn" class="dropdown-item"><i
+                                    class="fa-solid fa-file-lines me-2"></i>Export To Excel File</a>
                         </li>
                         <li>
-                            <button
-                                type="button"
-                                class="dropdown-item"
-                                data-bs-toggle="modal"
-                                data-bs-target="#importExcelModal"
-                            >
+                            <button type="button" class="dropdown-item" data-bs-toggle="modal"
+                                data-bs-target="#importExcelModal">
                                 <i class="fa-solid fa-file-arrow-down me-2"></i>Import From Excel File
                             </button>
                         </li>
                     </ul>
                 </div>
-                <button
-                    type="button"
-                    class="menu-toggle btn btn-outline-secondary btn-sm"
-                    data-bs-toggle="collapse"
-                    data-bs-target="#filterPanel"
-                >
+                <button type="button" class="menu-toggle btn btn-outline-secondary btn-sm" data-bs-toggle="collapse"
+                    data-bs-target="#filterPanel">
                     <i class="fa-solid fa-sliders me-1"></i>
                     <i class="bi bi-chevron-down chevron"></i>
                 </button>
@@ -87,15 +78,13 @@
 
                     <div class="row g-3">
                         <div class="col-md-4">
-                            <label for="name" name="name" class="label fw-semibold text-dark form-label"
-                                >Name Product</label>
+                            <label for="name" name="name" class="label fw-semibold text-dark form-label">Name
+                                Product</label>
                             <select class="form-select js-example-basic-single" id="name" name="name">
                                 <option value="">-- All Products --</option>
                                 @foreach ($products as $product)
-                                    <option
-                                        value="{{ $product->name }}"
-                                        {{ request('name') == $product->name ? 'selected' : '' }}
-                                    >
+                                    <option value="{{ $product->name }}"
+                                        {{ request('name') == $product->name ? 'selected' : '' }}>
                                         {{ $product->name }}
                                     </option>
                                 @endforeach
@@ -106,10 +95,8 @@
                             <select class="form-select js-example-basic-single" id="category_id" name="category_id">
                                 <option value="">-- All Categories --</option>
                                 @foreach ($categories as $category)
-                                    <option
-                                        value="{{ $category->id }}"
-                                        {{ request('category_id') == $category->id ? 'selected' : '' }}
-                                    >
+                                    <option value="{{ $category->id }}"
+                                        {{ request('category_id') == $category->id ? 'selected' : '' }}>
                                         {{ $category->name }}
                                     </option>
                                 @endforeach
@@ -120,11 +107,33 @@
                             <select class="form-select js-example-basic-single" id="unit_id" name="unit_id">
                                 <option value="">-- All Units --</option>
                                 @foreach ($units as $unit)
-                                    <option
-                                        value="{{ $unit->id }}"
-                                        {{ request('unit_id') == $unit->id ? 'selected' : '' }}
-                                    >
+                                    <option value="{{ $unit->id }}"
+                                        {{ request('unit_id') == $unit->id ? 'selected' : '' }}>
                                         {{ $unit->name }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="branch_id" class="form-label fw-semibold">Branch</label>
+                            <select class="form-select js-example-basic-single" id="branch_id" name="branch_id">
+                                <option value="">-- All Branches --</option>
+                                @foreach ($branches as $branch)
+                                    <option value="{{ $branch->id }}"
+                                        {{ request('branch_id') == $branch->id ? 'selected' : '' }}>
+                                        {{ $branch->name }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="warehouses_id" class="form-label fw-semibold">Warehouse</label>
+                            <select class="form-select js-example-basic-single" id="warehouses_id" name="warehouses_id">
+                                <option value="">-- All Warehouses --</option>
+                                @foreach ($warehouses as $warehouse)
+                                    <option value="{{ $warehouse->id }}"
+                                        {{ request('warehouses_id') == $warehouse->id ? 'selected' : '' }}>
+                                        {{ $warehouse->name }}
                                     </option>
                                 @endforeach
                             </select>
@@ -190,12 +199,8 @@
                 <!-- Show Per Page Dropdown -->
                 <div class="d-flex align-items-center col-auto gap-2">
                     <label for="perPageSelect" class="fw-semibold text-secondary small mb-0">Show</label>
-                    <select
-                        id="perPageSelect"
-                        class="form-select form-select-sm"
-                        style="width: 80px"
-                        onchange="changePerPage(this.value)"
-                    >
+                    <select id="perPageSelect" class="form-select form-select-sm" style="width: 80px"
+                        onchange="changePerPage(this.value)">
                         <option value="10" {{ request('per_page') == '10' ? 'selected' : '' }}>10</option>
                         <option value="25" {{ request('per_page') == '25' ? 'selected' : '' }}>25</option>
                         <option value="50" {{ request('per_page') == '50' ? 'selected' : '' }}>50</option>
@@ -212,15 +217,10 @@
                             <span class="input-group-text border-end-0 bg-white">
                                 <i class="fa-solid fa-magnifying-glass text-muted"></i>
                             </span>
-                            <input
-                                type="text"
-                                name="search"
-                                id="liveSearchInput"
+                            <input type="text" name="search" id="liveSearchInput"
                                 class="form-control border-start-0 ps-0"
-                                placeholder="Search name, code, category, unit..."
-                                value="{{ request('search') }}"
-                                autocomplete="off"
-                            />
+                                placeholder="Search name, code, category, unit..." value="{{ request('search') }}"
+                                autocomplete="off" />
                         </div>
                     </form>
                 </div>
@@ -233,12 +233,8 @@
                 @csrf
                 <div class="card-header d-flex align-items-center justify-content-between bg-white">
                     <h5 class="fw-bold text-secondary fs-6 mb-0 text-start">Product List</h5>
-                    <button
-                        type="submit"
-                        class="btn btn-danger btn-sm rounded-2 d-none"
-                        id="bulkDeleteBtn"
-                        onclick="return confirm('Are you sure you want to delete selected items?');"
-                    >
+                    <button type="submit" class="btn btn-danger btn-sm rounded-2 d-none" id="bulkDeleteBtn"
+                        onclick="return confirm('Are you sure you want to delete selected items?');">
                         <i class="fa-solid fa-trash"></i> Delete Selected
                     </button>
                 </div>
@@ -266,20 +262,14 @@
                                 @forelse ($products as $product)
                                     <tr>
                                         <td class="ps-3">
-                                            <input
-                                                class="form-check-input product-checkbox"
-                                                type="checkbox"
-                                                name="selected_products[]"
-                                                value="{{ $product->id }}"
-                                            />
+                                            <input class="form-check-input product-checkbox" type="checkbox"
+                                                name="selected_products[]" value="{{ $product->id }}" />
                                         </td>
 
                                         <!-- Image Cell -->
-                                        <td
-                                            href="javascript:void(0)"
+                                        <td href="javascript:void(0)"
                                             class="fw-semibold text-decoration-none view-product-btn"
-                                            data-id="{{ $product->id }}"
-                                            data-name="{{ $product->name }}"
+                                            data-id="{{ $product->id }}" data-name="{{ $product->name }}"
                                             data-code="{{ $product->code }}"
                                             data-category="{{ $product->category->name ?? 'N/A' }}"
                                             data-unit="{{ $product->unit->name ?? 'N/A' }}"
@@ -287,173 +277,136 @@
                                             data-price="${{ number_format($product->price, 2) }}"
                                             data-qty="{{ $product->quantity }}"
                                             data-description="{{ $product->description ?? 'No description provided.' }}"
-                                            data-image="{{ $product->image ? asset($product->image) : '' }}"
-                                        >
+                                            data-image="{{ $product->image ? asset($product->image) : '' }}">
                                             @if ($product->image)
-                                                <img
-                                                    src="{{ asset($product->image) }}"
-                                                    class="rounded border"
-                                                    style="width: 45px; height: 45px; object-fit: cover"
-                                                />
+                                                <img src="{{ asset($product->image) }}" class="rounded border"
+                                                    style="width: 45px; height: 45px; object-fit: cover" />
                                             @else
-                                                <div
-                                                    class="bg-light d-flex align-items-center justify-content-center text-muted rounded border"
-                                                    style="width: 45px; height: 45px"
-                                                >
+                                                <div class="bg-light d-flex align-items-center justify-content-center text-muted rounded border"
+                                                    style="width: 45px; height: 45px">
                                                     <i class="fa-solid fa-image"></i>
                                                 </div>
                                             @endif
                                         </td>
 
                                         <!-- Code Cell -->
-                                        <td
-                                            href="javascript:void(0)"
+                                        <td href="javascript:void(0)"
                                             class="fw-semibold text-decoration-none view-product-btn"
-                                            style="cursor: pointer"
-                                            data-id="{{ $product->id }}"
-                                            data-name="{{ $product->name }}"
-                                            data-code="{{ $product->code }}"
+                                            style="cursor: pointer" data-id="{{ $product->id }}"
+                                            data-name="{{ $product->name }}" data-code="{{ $product->code }}"
                                             data-category="{{ $product->category->name ?? 'N/A' }}"
                                             data-unit="{{ $product->unit->name ?? 'N/A' }}"
                                             data-cost="${{ number_format($product->cost, 2) }}"
                                             data-price="${{ number_format($product->price, 2) }}"
                                             data-qty="{{ $product->quantity }}"
                                             data-description="{{ $product->description ?? 'No description provided.' }}"
-                                            data-image="{{ $product->image ? asset($product->image) : '' }}"
-                                        >
+                                            data-image="{{ $product->image ? asset($product->image) : '' }}">
                                             <span class="badge bg-light text-dark border">{{ $product->code }}</span>
                                         </td>
 
                                         <!-- Name Cell -->
                                         <td>
-                                            <a
-                                                href="javascript:void(0)"
+                                            <a href="javascript:void(0)"
                                                 class="fw-semibold text-decoration-none view-product-btn"
-                                                style="cursor: pointer"
-                                                data-id="{{ $product->id }}"
-                                                data-name="{{ $product->name }}"
-                                                data-code="{{ $product->code }}"
+                                                style="cursor: pointer" data-id="{{ $product->id }}"
+                                                data-name="{{ $product->name }}" data-code="{{ $product->code }}"
                                                 data-category="{{ $product->category->name ?? 'N/A' }}"
                                                 data-unit="{{ $product->unit->name ?? 'N/A' }}"
                                                 data-cost="${{ number_format($product->cost, 2) }}"
                                                 data-price="${{ number_format($product->price, 2) }}"
                                                 data-qty="{{ $product->quantity }}"
                                                 data-description="{{ $product->description ?? 'No description provided.' }}"
-                                                data-image="{{ $product->image ? asset($product->image) : '' }}"
-                                            >
+                                                data-image="{{ $product->image ? asset($product->image) : '' }}">
                                                 {{ $product->name }}
                                             </a>
                                         </td>
 
                                         <!-- Category Cell -->
-                                        <td
-                                            href="javascript:void(0)"
+                                        <td href="javascript:void(0)"
                                             class="fw-semibold text-decoration-none view-product-btn"
-                                            style="cursor: pointer"
-                                            data-id="{{ $product->id }}"
-                                            data-name="{{ $product->name }}"
-                                            data-code="{{ $product->code }}"
+                                            style="cursor: pointer" data-id="{{ $product->id }}"
+                                            data-name="{{ $product->name }}" data-code="{{ $product->code }}"
                                             data-category="{{ $product->category->name ?? 'N/A' }}"
                                             data-unit="{{ $product->unit->name ?? 'N/A' }}"
                                             data-cost="${{ number_format($product->cost, 2) }}"
                                             data-price="${{ number_format($product->price, 2) }}"
                                             data-qty="{{ $product->quantity }}"
                                             data-description="{{ $product->description ?? 'No description provided.' }}"
-                                            data-image="{{ $product->image ? asset($product->image) : '' }}"
-                                        >
-                                            <span class="badge bg-info text-dark">{{ $product->category->name ?? 'N/A' }}</span>
+                                            data-image="{{ $product->image ? asset($product->image) : '' }}">
+                                            <span
+                                                class="badge bg-info text-dark">{{ $product->category->name ?? 'N/A' }}</span>
                                         </td>
 
                                         <!-- Unit Cell -->
-                                        <td
-                                            href="javascript:void(0)"
+                                        <td href="javascript:void(0)"
                                             class="fw-semibold text-decoration-none view-product-btn"
-                                            style="cursor: pointer"
-                                            data-id="{{ $product->id }}"
-                                            data-name="{{ $product->name }}"
-                                            data-code="{{ $product->code }}"
+                                            style="cursor: pointer" data-id="{{ $product->id }}"
+                                            data-name="{{ $product->name }}" data-code="{{ $product->code }}"
                                             data-category="{{ $product->category->name ?? 'N/A' }}"
                                             data-unit="{{ $product->unit->name ?? 'N/A' }}"
                                             data-cost="${{ number_format($product->cost, 2) }}"
                                             data-price="${{ number_format($product->price, 2) }}"
                                             data-qty="{{ $product->quantity }}"
                                             data-description="{{ $product->description ?? 'No description provided.' }}"
-                                            data-image="{{ $product->image ? asset($product->image) : '' }}"
-                                        >
+                                            data-image="{{ $product->image ? asset($product->image) : '' }}">
                                             {{ $product->unit->name ?? 'N/A' }}
                                         </td>
 
                                         <!-- Cost Cell -->
-                                        <td
-                                            href="javascript:void(0)"
+                                        <td href="javascript:void(0)"
                                             class="fw-semibold text-decoration-none view-product-btn"
-                                            style="cursor: pointer"
-                                            data-id="{{ $product->id }}"
-                                            data-name="{{ $product->name }}"
-                                            data-code="{{ $product->code }}"
+                                            style="cursor: pointer" data-id="{{ $product->id }}"
+                                            data-name="{{ $product->name }}" data-code="{{ $product->code }}"
                                             data-category="{{ $product->category->name ?? 'N/A' }}"
                                             data-unit="{{ $product->unit->name ?? 'N/A' }}"
                                             data-cost="${{ number_format($product->cost, 2) }}"
                                             data-price="${{ number_format($product->price, 2) }}"
                                             data-qty="{{ $product->quantity }}"
                                             data-description="{{ $product->description ?? 'No description provided.' }}"
-                                            data-image="{{ $product->image ? asset($product->image) : '' }}"
-                                        >
+                                            data-image="{{ $product->image ? asset($product->image) : '' }}">
                                             ${{ number_format($product->cost, 2) }}
                                         </td>
 
                                         <!-- Price Cell -->
-                                        <td
-                                            href="javascript:void(0)"
+                                        <td href="javascript:void(0)"
                                             class="fw-semibold text-danger text-decoration-none view-product-btn"
-                                            style="cursor: pointer"
-                                            data-id="{{ $product->id }}"
-                                            data-name="{{ $product->name }}"
-                                            data-code="{{ $product->code }}"
+                                            style="cursor: pointer" data-id="{{ $product->id }}"
+                                            data-name="{{ $product->name }}" data-code="{{ $product->code }}"
                                             data-category="{{ $product->category->name ?? 'N/A' }}"
                                             data-unit="{{ $product->unit->name ?? 'N/A' }}"
                                             data-cost="${{ number_format($product->cost, 2) }}"
                                             data-price="${{ number_format($product->price, 2) }}"
                                             data-qty="{{ $product->quantity }}"
                                             data-description="{{ $product->description ?? 'No description provided.' }}"
-                                            data-image="{{ $product->image ? asset($product->image) : '' }}"
-                                        >
+                                            data-image="{{ $product->image ? asset($product->image) : '' }}">
                                             ${{ number_format($product->price, 2) }}
                                         </td>
 
                                         <!-- Quantity Cell -->
-                                        <td
-                                            href="javascript:void(0)"
+                                        <td href="javascript:void(0)"
                                             class="fw-semibold text-decoration-none view-product-btn"
-                                            style="cursor: pointer"
-                                            data-id="{{ $product->id }}"
-                                            data-name="{{ $product->name }}"
-                                            data-code="{{ $product->code }}"
+                                            style="cursor: pointer" data-id="{{ $product->id }}"
+                                            data-name="{{ $product->name }}" data-code="{{ $product->code }}"
                                             data-category="{{ $product->category->name ?? 'N/A' }}"
                                             data-unit="{{ $product->unit->name ?? 'N/A' }}"
                                             data-cost="${{ number_format($product->cost, 2) }}"
                                             data-price="${{ number_format($product->price, 2) }}"
                                             data-qty="{{ $product->quantity }}"
                                             data-description="{{ $product->description ?? 'No description provided.' }}"
-                                            data-image="{{ $product->image ? asset($product->image) : '' }}"
-                                        >
-                                            {{ $product->quantity }}pcs
+                                            data-image="{{ $product->image ? asset($product->image) : '' }}">
+                                            {{ number_format($product->quantity) }} pcs
                                         </td>
 
                                         <!-- Action Dropdown Item -->
                                         <td class="text-center">
                                             <div class="dropdown">
-                                                <button
-                                                    class="btn btn-sm btn-outline-secondary dropdown-toggle px-3"
-                                                    type="button"
-                                                    data-bs-toggle="dropdown"
-                                                >
+                                                <button class="btn btn-sm btn-outline-secondary dropdown-toggle px-3"
+                                                    type="button" data-bs-toggle="dropdown">
                                                     Action
                                                 </button>
                                                 <ul class="dropdown-menu dropdown-menu-end">
                                                     <li>
-                                                        <a
-                                                            href="javascript:void(0)"
+                                                        <a href="javascript:void(0)"
                                                             class="dropdown-item view-product-btn"
                                                             data-id="{{ $product->id }}"
                                                             data-name="{{ $product->name }}"
@@ -464,23 +417,18 @@
                                                             data-price="${{ number_format($product->price, 2) }}"
                                                             data-qty="{{ $product->quantity }}"
                                                             data-description="{{ $product->description ?? 'No description provided.' }}"
-                                                            data-image="{{ $product->image ? asset($product->image) : '' }}"
-                                                        >
+                                                            data-image="{{ $product->image ? asset($product->image) : '' }}">
                                                             <i class="fa-solid fa-eye me-2"></i>View Product
                                                         </a>
                                                     </li>
                                                     <li>
-                                                        <a
-                                                            class="dropdown-item"
-                                                            href="{{ route('products.edit', $product->id) }}"
-                                                        ><i class="fa-solid fa-pen me-2"></i> Edit</a>
+                                                        <a class="dropdown-item"
+                                                            href="{{ route('products.edit', $product->id) }}"><i
+                                                                class="fa-solid fa-pen me-2"></i> Edit</a>
                                                     </li>
                                                     <li>
-                                                        <button
-                                                            type="button"
-                                                            class="dropdown-item text-danger"
-                                                            onclick="confirmDelete({{ $product->id }}, '{{ addslashes($product->name) }}')"
-                                                        >
+                                                        <button type="button" class="dropdown-item text-danger"
+                                                            onclick="confirmDelete({{ $product->id }}, '{{ addslashes($product->name) }}')">
                                                             <i class="fa-solid fa-trash me-2"></i> Delete
                                                         </button>
                                                     </li>
@@ -498,10 +446,8 @@
                                     </tr>
                                 @endforelse
                             </tbody>
-                            <tfoot
-                                class="table-light"
-                                style="border-top: 2px solid #dee2e6; border-bottom: 2px solid #dee2e6"
-                            >
+                            <tfoot class="table-light"
+                                style="border-top: 2px solid #dee2e6; border-bottom: 2px solid #dee2e6">
                                 <th></th>
                                 <th style="color: rgba(0, 0, 0, 0.625)">Image</th>
                                 <th style="color: rgba(0, 0, 0, 0.625)" class="ps-3">Code</th>
@@ -512,7 +458,7 @@
                                 <th style="color: rgba(0, 0, 0, 0.625)">
                                     {{ number_format($stats['total_spend'], 2) }}
                                 </th>
-                                <th style="color: rgba(0, 0, 0, 0.625)">{{ $stats['total_qty'] }}</th>
+                                <th style="color: rgba(0, 0, 0, 0.625)">{{ $sumQTY, 2 }} pcs</th>
                                 <th style="color: rgba(0, 0, 0, 0.625)" class="text-center">Actions</th>
                             </tfoot>
                         </table>
@@ -522,7 +468,8 @@
                     <div class="card-footer border-top-0 bg-white py-3">
                         <div class="d-flex justify-content-between align-items-center">
                             <div class="small text-muted">
-                                Showing {{ $products->firstItem() }} to {{ $products->lastItem() }} of {{ $products->total() }} results
+                                Showing {{ $products->firstItem() }} to {{ $products->lastItem() }} of
+                                {{ $products->total() }} results
                             </div>
                             <div>{{ $products->links('pagination::bootstrap-4') }}</div>
                         </div>
@@ -542,17 +489,11 @@
                 <div class="modal-body p-4">
                     <div class="row g-4">
                         <div class="col-md-5 text-center">
-                            <div
-                                id="modalImageContainer"
+                            <div id="modalImageContainer"
                                 class="bg-light rounded-3 d-flex align-items-center justify-content-center p-3"
-                                style="min-height: 220px; max-height: 260px"
-                            >
-                                <img
-                                    id="modalProductImage"
-                                    src=""
-                                    class="img-fluid rounded"
-                                    style="max-height: 220px; object-fit: contain"
-                                />
+                                style="min-height: 220px; max-height: 260px">
+                                <img id="modalProductImage" src="" class="img-fluid rounded"
+                                    style="max-height: 220px; object-fit: contain" />
                                 <div id="modalImagePlaceholder" class="text-muted d-none">
                                     <i class="fa-solid fa-image fs-1 opacity-25"></i>
                                     <p class="small mb-0">No Image Available</p>
@@ -582,19 +523,14 @@
                                 </div>
                                 <div class="col-12">
                                     <span class="text-muted small d-block">Quantity in Stock</span>
-                                    <span
-                                        id="modalProductQty"
-                                        class="badge bg-success-subtle text-success border-success fw-bold border px-3 py-1"
-                                    ></span>
+                                    <span id="modalProductQty"
+                                        class="badge bg-success-subtle text-success border-success fw-bold border px-3 py-1"></span>
                                 </div>
                             </div>
                             <div>
                                 <span class="text-muted small d-block mb-1">Description</span>
-                                <p
-                                    id="modalProductDescription"
-                                    class="text-secondary small bg-light rounded-3 mb-0 p-3"
-                                    style="min-height: 70px"
-                                ></p>
+                                <p id="modalProductDescription" class="text-secondary small bg-light rounded-3 mb-0 p-3"
+                                    style="min-height: 70px"></p>
                             </div>
                         </div>
                     </div>
@@ -672,7 +608,7 @@
     </div>
 
     <script>
-        document.addEventListener('DOMContentLoaded', function () {
+        document.addEventListener('DOMContentLoaded', function() {
             const selectAll = document.getElementById('selectAll');
             const checkboxes = document.querySelectorAll('.product-checkbox');
             const bulkDeleteBtn = document.getElementById('bulkDeleteBtn');
@@ -704,19 +640,19 @@
             }
 
             // Search when the user stops typing
-            searchInput.addEventListener('input', function () {
+            searchInput.addEventListener('input', function() {
                 clearTimeout(timer);
                 timer = setTimeout(searchNow, 300);
             });
 
             // Enter key: search without reloading
-            searchForm.addEventListener('submit', function (e) {
+            searchForm.addEventListener('submit', function(e) {
                 e.preventDefault();
                 searchNow();
             });
 
             // Pagination links: load the next page without reloading
-            listWrap.addEventListener('click', function (e) {
+            listWrap.addEventListener('click', function(e) {
                 const link = e.target.closest('.pagination a');
                 if (!link) return;
                 e.preventDefault();
@@ -749,12 +685,13 @@
             function toggleBulkState() {
                 const checkedCount = document.querySelectorAll('.product-checkbox:checked').length;
                 if (bulkDeleteBtn) {
-                    checkedCount > 0 ? bulkDeleteBtn.classList.remove('d-none') : bulkDeleteBtn.classList.add('d-none');
+                    checkedCount > 0 ? bulkDeleteBtn.classList.remove('d-none') : bulkDeleteBtn.classList.add(
+                        'd-none');
                 }
             }
 
             if (selectAll) {
-                selectAll.addEventListener('change', function () {
+                selectAll.addEventListener('change', function() {
                     checkboxes.forEach((cb) => (cb.checked = this.checked));
                     toggleBulkState();
                 });
@@ -764,7 +701,7 @@
 
             // Export Logic
             if (exportBtn) {
-                exportBtn.addEventListener('click', function () {
+                exportBtn.addEventListener('click', function() {
                     const selected = Array.from(checkboxes)
                         .filter((cb) => cb.checked)
                         .map((cb) => cb.value);
@@ -777,7 +714,10 @@
                         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                     </div>
                 `;
-                        container.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        container.scrollIntoView({
+                            behavior: 'smooth',
+                            block: 'center'
+                        });
                         return;
                     }
 
@@ -789,18 +729,22 @@
 
             // Modal View Details
             document.querySelectorAll('.view-product-btn').forEach((button) => {
-                button.addEventListener('click', function () {
+                button.addEventListener('click', function() {
                     const productId = this.dataset.id;
                     const productName = this.dataset.name;
 
                     document.getElementById('modalProductName').textContent = productName;
-                    document.getElementById('modalProductCode').textContent = 'Product Code: ' + this.dataset.code;
-                    document.getElementById('modalProductCategory').textContent = this.dataset.category;
+                    document.getElementById('modalProductCode').textContent = 'Product Code: ' +
+                        this.dataset.code;
+                    document.getElementById('modalProductCategory').textContent = this.dataset
+                        .category;
                     document.getElementById('modalProductUnit').textContent = this.dataset.unit;
                     document.getElementById('modalProductCost').textContent = this.dataset.cost;
                     document.getElementById('modalProductPrice').textContent = this.dataset.price;
-                    document.getElementById('modalProductQty').textContent = this.dataset.qty + ' pcs available';
-                    document.getElementById('modalProductDescription').textContent = this.dataset.description;
+                    document.getElementById('modalProductQty').textContent = this.dataset.qty +
+                        ' pcs available';
+                    document.getElementById('modalProductDescription').textContent = this.dataset
+                        .description;
 
                     const imgElement = document.getElementById('modalProductImage');
                     const placeholder = document.getElementById('modalImagePlaceholder');
@@ -817,7 +761,7 @@
                     document.getElementById('modalEditBtn').href = `/products/${productId}/edit`;
 
                     // Connect Modal Delete Button to Delete Dialog
-                    document.getElementById('modalDeleteBtn').onclick = function () {
+                    document.getElementById('modalDeleteBtn').onclick = function() {
                         confirmDelete(productId, productName);
                     };
 

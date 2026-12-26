@@ -96,24 +96,14 @@
                 <div class="row g-3">
                     <div class="col-md-6">
                         <label class="form-label fw-semibold">Product Name <span class="text-danger">*</span></label>
-                        <input
-                            type="text"
-                            name="name"
-                            class="form-control"
-                            value="{{ old('name', $product->name) }}"
-                            required
-                        />
+                        <input type="text" name="name" class="form-control" value="{{ old('name', $product->name) }}"
+                            required />
                     </div>
 
                     <div class="col-md-6">
                         <label class="form-label fw-semibold">Product Code / SKU <span class="text-danger">*</span></label>
-                        <input
-                            type="text"
-                            name="code"
-                            class="form-control"
-                            value="{{ old('code', $product->code) }}"
-                            required
-                        />
+                        <input type="text" name="code" class="form-control" value="{{ old('code', $product->code) }}"
+                            required />
                     </div>
 
                     <div class="col-md-4">
@@ -121,10 +111,8 @@
                         <select name="category_id" class="form-select js-example-basic-single">
                             <option value="">Select Category</option>
                             @foreach ($categories as $category)
-                                <option
-                                    value="{{ $category->id }}"
-                                    {{ old('category_id', $product->category_id) == $category->id ? 'selected' : '' }}
-                                >
+                                <option value="{{ $category->id }}"
+                                    {{ old('category_id', $product->category_id) == $category->id ? 'selected' : '' }}>
                                     {{ $category->name }}
                                 </option>
                             @endforeach
@@ -144,71 +132,42 @@
                     </div>
                     <div class="col-md-4">
                         <label class="form-label fw-semibold">Cost Price ($)</label>
-                        <input
-                            type="number"
-                            step="0.01"
-                            name="cost"
-                            class="form-control"
-                            value="{{ old('cost', $product->cost) }}"
-                            required
-                        />
+                        <input type="number" step="0.01" name="cost" class="form-control"
+                            value="{{ old('cost', $product->cost) }}" required />
                     </div>
 
                     <div class="col-md-4">
                         <label class="form-label fw-semibold">Selling Price ($)</label>
-                        <input
-                            type="number"
-                            step="0.01"
-                            name="price"
-                            class="form-control"
-                            value="{{ old('price', $product->price) }}"
-                            required
-                        />
+                        <input type="number" step="0.01" name="price" class="form-control"
+                            value="{{ old('price', $product->price) }}" required />
                     </div>
 
-                    <div class="col-md-4">
+                    {{-- <div class="col-md-4">
                         <label class="form-label fw-semibold">Quantity</label>
-                        <input
-                            type="number"
-                            name="quantity"
-                            class="form-control"
-                            value="{{ old('quantity', $product->quantity) }}"
-                            required
-                        />
-                    </div>
+                        <input type="number" name="quantity" class="form-control"
+                            value="{{ old('quantity', $product->quantity) }}" required />
+                    </div> --}}
 
                     <div class="col-md-12">
                         <label for="image" class="form-label fw-semibold">Product Image</label>
 
                         <div class="image-upload-wrapper">
-                            <input
-                                type="file"
-                                name="image"
-                                id="productImageInput"
-                                accept="image/*"
-                                onchange="previewImage(event)"
-                            />
+                            <input type="file" name="image" id="productImageInput" accept="image/*"
+                                onchange="previewImage(event)" />
 
                             <!-- Upload Placeholder -->
-                            <div
-                                class="upload-content text-center {{ $product->image ? 'd-none' : '' }}"
-                                id="uploadContent"
-                            >
+                            <div class="upload-content text-center {{ $product->image ? 'd-none' : '' }}"
+                                id="uploadContent">
                                 <i class="fa-solid fa-cloud-arrow-up fs-2 text-primary mb-2"></i>
                                 <h6 class="fw-bold mb-1">Click to upload or drag & drop</h6>
                                 <p class="text-muted small mb-0">PNG, JPG, WEBP or GIF (Max: 2MB)</p>
                             </div>
 
                             <!-- Image Preview Container -->
-                            <div
-                                class="image-preview-container {{ $product->image ? '' : 'd-none' }}"
-                                id="previewContainer"
-                            >
-                                <img
-                                    id="imagePreview"
-                                    src="{{ $product->image ? asset($product->image) : '#' }}"
-                                    alt="Image Preview"
-                                />
+                            <div class="image-preview-container {{ $product->image ? '' : 'd-none' }}"
+                                id="previewContainer">
+                                <img id="imagePreview" src="{{ $product->image ? asset($product->image) : '#' }}"
+                                    alt="Image Preview" />
                                 <button type="button" class="btn-remove" onclick="removeImage(event)">
                                     <i class="fa-solid fa-xmark"></i>
                                 </button>
@@ -218,11 +177,7 @@
 
                     <div class="col-md-12">
                         <label class="form-label fw-semibold">Description</label>
-                        <textarea
-                            name="description"
-                            class="form-control"
-                            rows="3"
-                        >{{ old('description', $product->description) }}</textarea>
+                        <textarea name="description" class="form-control" rows="3">{{ old('description', $product->description) }}</textarea>
                     </div>
                 </div>
 
@@ -245,7 +200,7 @@
             if (input.files && input.files[0]) {
                 const reader = new FileReader();
 
-                reader.onload = function (e) {
+                reader.onload = function(e) {
                     imagePreview.src = e.target.result;
                     uploadContent.classList.add('d-none');
                     previewContainer.classList.remove('d-none');
