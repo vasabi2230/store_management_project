@@ -146,16 +146,18 @@ class ReportController extends Controller
         $lowAt = max((int) $request->input('low_at', 5), 0);
         $from = $request->filled('start_date') ? $request->start_date : null;
         $to = $request->filled('end_date') ? $request->end_date : null;
-
-        $query = Product::with('category');
-
-        if ($s = trim((string) $request->input('search'))) {
-            $query->where(function ($q) use ($s) {
-                $q->where('name', 'ilike', "%{$s}%")->orWhere('code', 'ilike', "%{$s}%");
-            });
-        }
-        if ($request->filled('category_id')) {
-            $query->where('category_id', $request->category_id);
+        $search = trim($request->input('search'));
+         $query = Product::with(['category', 'unit', 'branch', 'warehouses']);
+        if ($search) { 
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'ILIKE', "%{$search}%")
+                     ->orWhereHas('category', function ($catQuery) use ($search) {
+                        $catQuery->where('name', 'ILIKE', "%{$search}%");
+                    });
+                 });
+             }
+            if ($request->filled('name')) {
+            $query->where('name', 'ILIKE', '%'.$request->name.'%');
         }
         switch ($request->input('stock')) {
             case 'out':

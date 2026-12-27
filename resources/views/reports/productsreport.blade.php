@@ -6,6 +6,7 @@
     @push('styles')
         <style>
             @media print {
+
                 .app-sidebar,
                 .topbar,
                 .d-print-none,
@@ -13,24 +14,30 @@
                 .pagination {
                     display: none !important;
                 }
+
                 .app-main {
                     margin-left: 0 !important;
                 }
+
                 .main-content {
                     padding: 0 !important;
                 }
+
                 html,
                 body {
                     background: #fff !important;
                 }
+
                 .card {
                     box-shadow: none !important;
                     border: 0 !important;
                 }
+
                 * {
                     -webkit-print-color-adjust: exact;
                     print-color-adjust: exact;
                 }
+
                 @page {
                     margin: 10mm;
                 }
@@ -39,16 +46,17 @@
     @endpush
 
     @php
-        $fmt = fn ($n) => rtrim(rtrim(number_format((float) $n, 2), '0'), '.') ?: '0';
+        $fmt = fn($n) => rtrim(rtrim(number_format((float) $n, 2), '0'), '.') ?: '0';
     @endphp
     <div class="card mb-3 border-0 shadow-sm" style="border-radius: 0.5rem">
         <div class="card-header d-flex justify-content-between align-items-center">
             <div>
                 <h3 class="fw-bold text-dark mb-0">Product Report</h3>
-                <span class="text-muted small">You can download the table as excel & You can import data using excel file.</span>
+                <span class="text-muted small">You can download the table as excel & You can import data using excel
+                    file.</span>
                 {{-- <span class="text-muted small">
                     Old Stock + Product IN - Product OUT = Balance &middot;
-                    @if(request('start_date') || request('end_date'))
+                    @if (request('start_date') || request('end_date'))
                         {{ request('start_date') ?: 'start' }} to {{ request('end_date') ?: 'today' }}
                     @else
                         all dates
@@ -56,12 +64,8 @@
                 </span> --}}
             </div>
             <div class="d-flex gap-3">
-             <div class="dropdown">
-                    <button
-                        class="btn btn-outline-secondary btn-sm dropdown-toggle"
-                        type="button"
-                        data-bs-toggle="dropdown"
-                    >
+                <div class="dropdown">
+                    <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
                         <i class="fa-solid fa-bolt me-1"></i> Actions
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end">
@@ -71,17 +75,13 @@
                             </a>
                         </li>
                     </ul>
-             </div>
-            <button
-                type="button"
-                class="btn btn-outline-secondary btn-sm d-print-none"
-                data-bs-toggle="collapse"
-                data-bs-target="#filterPanel"
-            >
-                <i class="fa-solid fa-sliders me-1"></i>
-                <i class="bi bi-chevron-down chevron"></i>
-            </button>
-        </div>
+                </div>
+                <button type="button" class="btn btn-outline-secondary btn-sm d-print-none" data-bs-toggle="collapse"
+                    data-bs-target="#filterPanel">
+                    <i class="fa-solid fa-sliders me-1"></i>
+                    <i class="bi bi-chevron-down chevron"></i>
+                </button>
+            </div>
         </div>
         {{-- filters --}}
         <div class="collapse" id="filterPanel">
@@ -90,23 +90,23 @@
                     <div class="row g-3 mb-3">
                         <div class="col-md-4">
                             <label class="form-label fw-semibold">Search</label>
-                            <input
-                                type="text"
-                                name="search"
-                                class="form-control"
-                                placeholder="Code or name"
-                                value="{{ request('search') }}"
-                            />
+                            <select class="form-select js-example-basic-single" id="name" name="name">
+                                <option value="">-- All Products --</option>
+                                @foreach ($products as $product)
+                                    <option value="{{ $product->name }}"
+                                        {{ request('name') == $product->name ? 'selected' : '' }}>
+                                        {{ $product->name }}
+                                    </option>
+                                @endforeach
+                            </select>
                         </div>
                         <div class="col-md-4">
                             <label class="form-label fw-semibold">Category</label>
                             <select name="category_id" class="form-select js-example-basic-single">
                                 <option value="">All</option>
                                 @foreach ($categories as $cat)
-                                    <option
-                                        value="{{ $cat->id }}"
-                                        {{ request('category_id') == $cat->id ? 'selected' : '' }}
-                                    >
+                                    <option value="{{ $cat->id }}"
+                                        {{ request('category_id') == $cat->id ? 'selected' : '' }}>
                                         {{ $cat->name }}
                                     </option>
                                 @endforeach
@@ -133,21 +133,13 @@
                         </div> --}}
                         <div class="col-md-4">
                             <label class="form-label fw-semibold">From</label>
-                            <input
-                                type="datetime-local"
-                                name="start_date"
-                                class="form-control"
-                                value="{{ request('start_date') }}"
-                            />
+                            <input type="datetime-local" name="start_date" class="form-control"
+                                value="{{ request('start_date') }}" />
                         </div>
                         <div class="col-md-4">
                             <label class="form-label fw-semibold">To</label>
-                            <input
-                                type="datetime-local"
-                                name="end_date"
-                                class="form-control"
-                                value="{{ request('end_date') }}"
-                            />
+                            <input type="datetime-local" name="end_date" class="form-control"
+                                value="{{ request('end_date') }}" />
                         </div>
                     </div>
                     <div class="d-flex col-12 gap-2">
@@ -223,7 +215,12 @@
                     @forelse ($products as $p)
                         @php
                             $m = $move[$p->id];
-                            $cls = $m['balance'] <= 0 ? 'bg-danger' : ($m['balance'] <= $lowAt ? 'bg-warning text-dark' : 'bg-success');
+                            $cls =
+                                $m['balance'] <= 0
+                                    ? 'bg-danger'
+                                    : ($m['balance'] <= $lowAt
+                                        ? 'bg-warning text-dark'
+                                        : 'bg-success');
                         @endphp
                         <tr>
                             <td class="text-muted fw-bold ps-3">{{ $products->firstItem() + $loop->index }}</td>
@@ -234,7 +231,8 @@
                             <td class="text-center">{{ $fmt($m['old']) }}</td>
                             <td class="text-success fw-bold text-center">{{ $fmt($m['in']) }}</td>
                             <td class="text-danger fw-bold text-center">{{ $fmt($m['out']) }}</td>
-                            <td class="text-center"><span class="badge {{ $cls }}">{{ $fmt($m['balance']) }}</span></td>
+                            <td class="text-center"><span
+                                    class="badge {{ $cls }}">{{ $fmt($m['balance']) }}</span></td>
                             <td class="text-end">${{ number_format($m['balance'] * (float) $p->cost, 2) }}</td>
                         </tr>
                     @empty
@@ -262,7 +260,8 @@
             <div class="card-footer border-top-0 d-print-none bg-white py-3">
                 <div class="d-flex justify-content-between align-items-center">
                     <div class="small text-muted">
-                        Showing {{ $products->firstItem() }} to {{ $products->lastItem() }} of {{ $products->total() }} results
+                        Showing {{ $products->firstItem() }} to {{ $products->lastItem() }} of {{ $products->total() }}
+                        results
                     </div>
                     <div>{{ $products->appends(request()->query())->links('pagination::bootstrap-4') }}</div>
                 </div>
