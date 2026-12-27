@@ -95,18 +95,18 @@
 
                 <div class="row g-3">
                     <div class="col-md-6">
+                        <label class="form-label fw-semibold">Product Code / SKU <span class="text-danger">*</span></label>
+                        <input type="text" name="code" class="form-control" value="{{ old('code', $product->code) }}"
+                            required />
+                    </div>
+                    <div class="col-md-6">
                         <label class="form-label fw-semibold">Product Name <span class="text-danger">*</span></label>
                         <input type="text" name="name" class="form-control" value="{{ old('name', $product->name) }}"
                             required />
                     </div>
 
-                    <div class="col-md-6">
-                        <label class="form-label fw-semibold">Product Code / SKU <span class="text-danger">*</span></label>
-                        <input type="text" name="code" class="form-control" value="{{ old('code', $product->code) }}"
-                            required />
-                    </div>
 
-                    <div class="col-md-4">
+                    <div class="col-md-6">
                         <label class="form-label fw-semibold">Category</label>
                         <select name="category_id" class="form-select js-example-basic-single">
                             <option value="">Select Category</option>
@@ -119,7 +119,7 @@
                         </select>
                     </div>
 
-                    <div class="col-md-4">
+                    <div class="col-md-6">
                         <label class="form-label fw-semibold">Unit</label>
                         <select name="unit_id" class="form-select js-example-basic-single">
                             <option value="">Select Unit</option>
@@ -130,13 +130,38 @@
                             @endforeach
                         </select>
                     </div>
-                    <div class="col-md-4">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Branch</label>
+                        <select name="branch_id" class="form-select js-example-basic-single">
+                            <option value="">Select Branch</option>
+                            @foreach ($branches as $branch)
+                                <option value="{{ $branch->id }}"
+                                    {{ $product->branch_id == $branch->id ? 'selected' : '' }}>
+                                    {{ $branch->name }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Warehouse</label>
+                        <select name="warehouses_id" class="form-select js-example-basic-single">
+                            <option value="">Select Branch</option>
+                            @foreach ($warehouses as $warehouse)
+                                <option value="{{ $warehouse->id }}"
+                                    {{ $product->warehouses_id == $warehouse->id ? 'selected' : '' }}>
+                                    {{ $warehouse->name }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div class="col-md-6">
                         <label class="form-label fw-semibold">Cost Price ($)</label>
                         <input type="number" step="0.01" name="cost" class="form-control"
                             value="{{ old('cost', $product->cost) }}" required />
                     </div>
 
-                    <div class="col-md-4">
+                    <div class="col-md-6">
                         <label class="form-label fw-semibold">Selling Price ($)</label>
                         <input type="number" step="0.01" name="price" class="form-control"
                             value="{{ old('price', $product->price) }}" required />

@@ -78,18 +78,18 @@
 
                     <div class="row g-3">
                         <div class="col-md-4">
-                            <label for="name" name="name" class="label fw-semibold text-dark form-label">Name
-                                Product</label>
-                            <select class="form-select js-example-basic-single" id="name" name="name">
+                            <label for="product_id" class="fw-semibold text-dark form-label">Name Product</label>
+                            <select class="form-select js-example-basic-single" id="product_id" name="product_id">
                                 <option value="">-- All Products --</option>
-                                @foreach ($products as $product)
-                                    <option value="{{ $product->name }}"
-                                        {{ request('name') == $product->name ? 'selected' : '' }}>
-                                        {{ $product->name }}
+                                @foreach ($allProducts as $product)
+                                    <option value="{{ $product->id }}"
+                                        {{ request('product_id') == $product->id ? 'selected' : '' }}>
+                                        {{ $product->name }} - {{ $product->code }}
                                     </option>
                                 @endforeach
                             </select>
                         </div>
+
                         <div class="col-md-4">
                             <label for="category_id" class="form-label fw-semibold">Category </label>
                             <select class="form-select js-example-basic-single" id="category_id" name="category_id">

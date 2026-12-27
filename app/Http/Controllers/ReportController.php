@@ -146,7 +146,6 @@ class ReportController extends Controller
         $lowAt = max((int) $request->input('low_at', 5), 0);
         $from = $request->filled('start_date') ? $request->start_date : null;
         $to = $request->filled('end_date') ? $request->end_date : null;
-        $search = trim($request->input('search'));
          $query = Product::with(['category', 'unit', 'branch', 'warehouses']);
         if ($search) { 
             $query->where(function ($q) use ($search) {
@@ -156,9 +155,6 @@ class ReportController extends Controller
                     });
                  });
              }
-            if ($request->filled('name')) {
-            $query->where('name', 'ILIKE', '%'.$request->name.'%');
-        }
         switch ($request->input('stock')) {
             case 'out':
                 $query->where('quantity', '<=', 0);

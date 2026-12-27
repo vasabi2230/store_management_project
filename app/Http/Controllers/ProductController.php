@@ -40,7 +40,8 @@ class ProductController extends Controller
                 
 
                 if (in_array(strtolower($search), ['n/a', 'na'], true)) {
-                    $q->orWhereNull('category_id')
+                    $q->orWhereNull('name')
+                        ->orWhereNull('category_id')
                         ->orWhereNull('unit_id')
                         ->orWhereNull('branch_id')
                         ->orWhereNull('warehouses_id');
@@ -56,7 +57,14 @@ class ProductController extends Controller
         }
         
         if ($request->filled('name')) {
-            $query->where('name', 'ILIKE', '%'.$request->name.'%');
+        $query->where('name', 'ILIKE', '%' . trim((string) $request->name) . '%');
+        }
+
+        if ($request->filled('code')) {
+            $query->where('code', 'ILIKE', '%' . trim((string) $request->code) . '%');
+        }
+        if ($request->filled('product_id')) {
+            $query->where('id', $request->product_id);
         }
 
         if ($request->filled('category_id')) {
@@ -66,6 +74,7 @@ class ProductController extends Controller
         if ($request->filled('unit_id')) {
             $query->where('unit_id', $request->unit_id);
         }
+        $allProducts = Product::select('id', 'name', 'code')->orderBy('name') ->get();
         $branches = Branch::orderBy('name')->get();
         $warehouses = Warehouse::orderBy('name')->get();
         $categories = Category::orderBy('name')->get();
@@ -80,7 +89,7 @@ class ProductController extends Controller
             'total_qty' => Product::sum('quantity'),
         ];
 
-        return view('products.index', compact('products', 'categories','branches','warehouses' ,'units', 'search', 'perPage', 'stats'));
+        return view('products.index', compact('products', 'categories','branches','warehouses' ,'units', 'search','allProducts','perPage', 'stats'));
     }
 
     public function create()
