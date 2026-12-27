@@ -174,7 +174,7 @@
                                     <th class="ps-3">
                                         <input class="form-check-input" type="checkbox" id="selectAll" />
                                     </th>
-                                    <th>#</th>
+                                    {{-- <th>#</th> --}}
                                     <th>Warehouse Name</th>
                                     <th>Branch</th>
                                     <th>Phone</th>
@@ -189,7 +189,7 @@
                                             <input class="form-check-input warehouse-checkbox" type="checkbox"
                                                 name="selected_warehouses[]" value="{{ $warehouse->id }}" />
                                         </td>
-                                        <td><span class="fw-semibold text-dark">#{{ $warehouse->id }}</span></td>
+                                        {{-- <td><span class="fw-semibold text-dark">#{{ $warehouse->id }}</span></td> --}}
                                         <td class="fw-semibold text-dark">{{ $warehouse->name }}</td>
                                         <td>{{ $warehouse->branch->name ?? 'N/A' }}</td>
                                         <td>{{ $warehouse->phone ?? 'N/A' }}</td>
@@ -307,8 +307,8 @@
             let timer = null;
 
             /* =====================================================
-           LIVE SEARCH (no page reload)
-           ===================================================== */
+               LIVE SEARCH (no page reload)
+               ===================================================== */
 
             // Load a URL in the background and replace only the table
             function loadList(url) {
@@ -363,10 +363,10 @@
             });
 
             /* =====================================================
-           TABLE BUTTONS
-           These listen on the whole page (document), NOT on each checkbox,
-           so they keep working after the live search replaces the table.
-           ===================================================== */
+               TABLE BUTTONS
+               These listen on the whole page (document), NOT on each checkbox,
+               so they keep working after the live search replaces the table.
+               ===================================================== */
 
             // Show / hide the red "Delete Selected" button
             function toggleBulkState() {
