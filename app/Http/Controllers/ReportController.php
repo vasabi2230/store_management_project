@@ -11,6 +11,9 @@ use App\Models\Category;
 use App\Models\Customer;
 use App\Models\Product;
 use App\Models\Sale;
+use App\Models\Warehouse;
+use App\Models\Branch;
+use App\Models\Unit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Facades\Excel;
@@ -146,15 +149,35 @@ class ReportController extends Controller
         $lowAt = max((int) $request->input('low_at', 5), 0);
         $from = $request->filled('start_date') ? $request->start_date : null;
         $to = $request->filled('end_date') ? $request->end_date : null;
-         $query = Product::with(['category', 'unit', 'branch', 'warehouses']);
-        if ($search) { 
+        $search = trim($request->input('search'));
+        $query = Product::with(['category', 'unit', 'branch', 'warehouses']);
+        if ($search) {
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'ILIKE', "%{$search}%")
-                     ->orWhereHas('category', function ($catQuery) use ($search) {
+                    ->orWhere('code', 'ILIKE', "%{$search}%")
+                    ->orWhereHas('category', function ($catQuery) use ($search) {
                         $catQuery->where('name', 'ILIKE', "%{$search}%");
+                    })
+                    ->orWhereHas('unit', function ($unitQuery) use ($search) {
+                        $unitQuery->where('name', 'ILIKE', "%{$search}%");
+                    })
+                    ->orWhereHas('branch', function ($branchQuery) use ($search) {
+                        $branchQuery->where('name', 'ILIKE', "%{$search}%");
+                    })
+                    ->orWhereHas('warehouses', function ($warehouseQuery) use ($search) {
+                        $warehouseQuery->where('name', 'ILIKE', "%{$search}%");
                     });
-                 });
-             }
+                
+
+                if (in_array(strtolower($search), ['n/a', 'na'], true)) {
+                    $q->orWhereNull('name')
+                        ->orWhereNull('category_id')
+                        ->orWhereNull('unit_id')
+                        ->orWhereNull('branch_id')
+                        ->orWhereNull('warehouses_id');
+                }
+            });
+        }
         switch ($request->input('stock')) {
             case 'out':
                 $query->where('quantity', '<=', 0);
@@ -201,10 +224,42 @@ class ReportController extends Controller
         $perPage = $request->input('per_page', 10);
         $perPage = $perPage === 'all' ? max($totals['count'], 1) : (int) $perPage;
 
-        $products = $query->orderBy('name')->paginate($perPage)->withQueryString();
-        $categories = Category::orderBy('name')->get();
+        
+        if ($request->filled('branch_id')){
+            $query->where('branch_id', $request->branch_id);
+        }
+        if ($request->filled('warehouses_id')){
+            $query->where('warehouses_id', $request->warehouses_id);
+        }
+        
+        if ($request->filled('name')) {
+        $query->where('name', 'ILIKE', '%' . trim((string) $request->name) . '%');
+        }
 
-        return view('reports.productsreport', compact('products', 'totals', 'move', 'categories', 'lowAt'));
+        if ($request->filled('code')) {
+            $query->where('code', 'ILIKE', '%' . trim((string) $request->code) . '%');
+        }
+        if ($request->filled('product_id')) {
+            $query->where('id', $request->product_id);
+        }
+
+        if ($request->filled('category_id')) {
+            $query->where('category_id', $request->category_id);
+        }
+
+        if ($request->filled('unit_id')) {
+            $query->where('unit_id', $request->unit_id);
+        }
+        $allProducts = Product::select('id', 'name', 'code')->orderBy('name') ->get();
+        $branches = Branch::orderBy('name')->get();
+        $warehouses = Warehouse::orderBy('name')->get();
+        $categories = Category::orderBy('name')->get();
+        $units = Unit::orderBy('name')->get();
+        $products = $query->orderBy('category_id', 'asc')
+            ->paginate($perPage === 'all' ? Product::count() : (int) $perPage)
+            ->withQueryString();
+
+        return view('reports.productsreport', compact('products','branches','warehouses','units','allProducts', 'totals', 'move', 'categories', 'lowAt'));
     }
 
     // ------------------------------------------------------------------
