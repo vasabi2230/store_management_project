@@ -26,6 +26,11 @@ class Warehouse extends Model
         return $this->belongsTo(Branch::class, 'branch_id');
     }
 
+    public function stocks()
+    {
+        return $this->hasMany(Stock::class, 'warehouse_id');
+    }
+
     public function purchases()
     {
         return $this->hasMany(Purchase::class, 'warehouse_id');

@@ -7,20 +7,37 @@ use App\Imports\ProductsImport;
 use App\Models\Branch;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\Stock;
 use App\Models\Unit;
 use App\Models\Warehouse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Maatwebsite\Excel\Facades\Excel;
 
 class ProductController extends Controller
 {
+    /**
+     * The branch / warehouse filter of the list: it now looks at the REAL stock
+     * (tbl_stocks), not at the branch saved on the product.
+     */
+    private function stockScope(Request $request): array
+    {
+        $branchId = $request->input('branch_id');
+        $warehouseId = $request->input('warehouse_id', $request->input('warehouses_id'));
+
+        return [$branchId ?: null, $warehouseId ?: null];
+    }
+
     public function index(Request $request)
     {
         $search = trim($request->input('search'));
         $perPage = $request->input('per_page', 25);
+        [$branchId, $warehouseId] = $this->stockScope($request);
 
-        $query = Product::with(['category', 'unit', 'branch', 'warehouses']);
+        // stocks.warehouse.branch = the breakdown shown in the product popup
+        $query = Product::with(['category', 'unit', 'branch', 'warehouses', 'stocks.warehouse.branch']);
+
         if ($search) {
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'ILIKE', "%{$search}%")
@@ -30,41 +47,31 @@ class ProductController extends Controller
                     })
                     ->orWhereHas('unit', function ($unitQuery) use ($search) {
                         $unitQuery->where('name', 'ILIKE', "%{$search}%");
-                    })
-                    ->orWhereHas('branch', function ($branchQuery) use ($search) {
-                        $branchQuery->where('name', 'ILIKE', "%{$search}%");
-                    })
-                    ->orWhereHas('warehouses', function ($warehouseQuery) use ($search) {
-                        $warehouseQuery->where('name', 'ILIKE', "%{$search}%");
                     });
-                
 
                 if (in_array(strtolower($search), ['n/a', 'na'], true)) {
-                    $q->orWhereNull('name')
-                        ->orWhereNull('category_id')
-                        ->orWhereNull('unit_id')
-                        ->orWhereNull('branch_id')
-                        ->orWhereNull('warehouses_id');
+                    $q->orWhereNull('category_id')
+                        ->orWhereNull('unit_id');
                 }
             });
         }
 
-        if ($request->filled('branch_id')){
-            $query->where('branch_id', $request->branch_id);
-        }
-        if ($request->filled('warehouses_id')){
-            $query->where('warehouses_id', $request->warehouses_id);
-        }
-        
-        if ($request->filled('name')) {
-        $query->where('name', 'ILIKE', '%' . trim((string) $request->name) . '%');
+        // only the products that have stock in the chosen branch / warehouse
+        if ($branchId || $warehouseId) {
+            $query->whereHas('stocks', function ($q) use ($branchId, $warehouseId) {
+                $q->where('quantity', '>', 0);
+
+                if ($warehouseId) {
+                    $q->where('warehouse_id', $warehouseId);
+                }
+                if ($branchId) {
+                    $q->whereHas('warehouse', fn ($w) => $w->where('branch_id', $branchId));
+                }
+            });
         }
 
-        if ($request->filled('code')) {
-            $query->where('code', 'ILIKE', '%' . trim((string) $request->code) . '%');
-        }
-        if ($request->filled('product_id')) {
-            $query->where('id', $request->product_id);
+        if ($request->filled('name')) {
+            $query->where('name', 'ILIKE', '%'.$request->name.'%');
         }
 
         if ($request->filled('category_id')) {
@@ -74,22 +81,44 @@ class ProductController extends Controller
         if ($request->filled('unit_id')) {
             $query->where('unit_id', $request->unit_id);
         }
-        $allProducts = Product::select('id', 'name', 'code')->orderBy('name') ->get();
+        $allProducts =Product::select('id','name','code')->orderBy('name')->get();
         $branches = Branch::orderBy('name')->get();
         $warehouses = Warehouse::orderBy('name')->get();
         $categories = Category::orderBy('name')->get();
         $units = Unit::orderBy('name')->get();
+
         $products = $query->orderBy('category_id', 'asc')
-            ->paginate($perPage === 'all' ? Product::count() : (int) $perPage)
+            ->paginate($perPage === 'all' ? max(Product::count(), 1) : (int) $perPage)
             ->withQueryString();
+
+        // when a branch / warehouse is chosen, the Quantity column shows the stock of THAT place
+        $scopeQty = null;
+        $scopeLabel = null;
+        if ($branchId || $warehouseId) {
+            $scopeQty = Stock::whereIn('product_id', $products->pluck('id'))
+                ->when($warehouseId, fn ($q) => $q->where('warehouse_id', $warehouseId))
+                ->when($branchId, fn ($q) => $q->whereIn('warehouse_id', Warehouse::where('branch_id', $branchId)->select('id')))
+                ->selectRaw('product_id, SUM(quantity) as qty')
+                ->groupBy('product_id')
+                ->pluck('qty', 'product_id')
+                ->map(fn ($v) => (float) $v)
+                ->all();
+
+            $scopeLabel = collect([
+                $branchId ? ($branches->firstWhere('id', $branchId)->name ?? null) : null,
+                $warehouseId ? ($warehouses->firstWhere('id', $warehouseId)->name ?? null) : null,
+            ])->filter()->implode(' / ');
+        }
 
         $stats = [
             'total_products' => Product::count(),
             'total_spend' => Product::sum('price'),
-            'total_qty' => Product::sum('quantity'),
+            'total_qty' => Product::sum('quantity'),   // = the stock of every warehouse together
         ];
 
-        return view('products.index', compact('products', 'categories','branches','warehouses' ,'units', 'search','allProducts','perPage', 'stats'));
+        return view('products.index', compact(
+            'products', 'categories', 'branches', 'warehouses', 'units', 'search', 'perPage', 'stats', 'scopeQty', 'scopeLabel','allProducts'
+        ));
     }
 
     public function create()
@@ -114,11 +143,11 @@ class ProductController extends Controller
             'description' => 'nullable|string',
             'image' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp',
             'branch_id' => 'nullable|exists:tbl_branches,id',
-            'warehouses_id' => ['nullable',Rule::exists('tbl_warehouses', 'id')->where(function ($query) use ($request) {
-                    if ($request->filled('branch_id')) {
-                        $query->where('branch_id', $request->branch_id);
-                    }
-                }),
+            'warehouses_id' => ['nullable', Rule::exists('tbl_warehouses', 'id')->where(function ($query) use ($request) {
+                if ($request->filled('branch_id')) {
+                    $query->where('branch_id', $request->branch_id);
+                }
+            }),
             ],
         ]);
 
@@ -130,6 +159,7 @@ class ProductController extends Controller
             $imagePath = 'uploads/products/'.$filename;
         }
 
+        // a new product starts with NO stock: the stock comes from a purchase (into a warehouse)
         Product::create([
             'name' => $request->name,
             'code' => $request->code,
@@ -148,7 +178,7 @@ class ProductController extends Controller
 
     public function show($id)
     {
-        $product = Product::with(['category', 'unit', 'branch', 'warehouses'])->findOrFail($id);
+        $product = Product::with(['category', 'unit', 'branch', 'warehouses', 'stocks.warehouse.branch'])->findOrFail($id);
 
         return view('products.show', compact('product'));
     }
@@ -196,6 +226,7 @@ class ProductController extends Controller
             $validated['user_id'] = $product->user_id;
         }
 
+        // the quantity is NOT edited here: it is the total of the warehouses (purchases, sales, transfers)
         $product->update($validated);
 
         return redirect()->route('products.index')->with('success', 'Product updated successfully!');
@@ -209,7 +240,10 @@ class ProductController extends Controller
             @unlink(public_path($product->image));
         }
 
-        $product->delete();
+        DB::transaction(function () use ($product) {
+            Stock::where('product_id', $product->id)->delete();
+            $product->delete();
+        });
 
         return redirect()->route('products.index')->with('success', 'Product deleted successfully!');
     }
@@ -218,7 +252,10 @@ class ProductController extends Controller
     {
         $ids = $request->input('selected_products', []);
         if (! empty($ids)) {
-            Product::whereIn('id', $ids)->delete();
+            DB::transaction(function () use ($ids) {
+                Stock::whereIn('product_id', $ids)->delete();
+                Product::whereIn('id', $ids)->delete();
+            });
 
             return redirect()->back()->with('success', 'Selected products deleted successfully!');
         }

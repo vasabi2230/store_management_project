@@ -54,6 +54,7 @@
                     <th class="ps-3">NO</th>
                     <th>User</th>
                     <th>Phone</th>
+                    <th>Branch</th>
                     <th>Role</th>
                     <th>Status</th>
                     <th>Last login</th>
@@ -79,6 +80,7 @@
                             </div>
                         </td>
                         <td>{{ $u->phone ?: '-' }}</td>
+                        <td>{{ $u->isAdmin() && ! $u->branch_id ? 'All branches' : ($u->branch->name ?? '-') }}</td>
                         <td>
                             <span class="badge {{ $u->isAdmin() ? 'bg-primary' : 'bg-secondary' }}">{{ ucfirst($u->role) }}</span>
                             @unless($u->isAdmin())

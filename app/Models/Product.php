@@ -28,7 +28,7 @@ class Product extends Model
         'created_at',
         'updated_at',
         'branch_id',
-        'warehouses_id'
+        'warehouses_id',
     ];
 
     public function category()
@@ -45,12 +45,21 @@ class Product extends Model
     {
         return $this->belongsTo(Supplier::class, 'supplier_id');
     }
+
+    /** The default branch / warehouse saved on the product. The real stock is in stocks(). */
     public function branch()
     {
         return $this->belongsTo(Branch::class, 'branch_id', 'id');
     }
+
     public function warehouses()
     {
         return $this->belongsTo(Warehouse::class, 'warehouses_id', 'id');
+    }
+
+    /** One row per warehouse that holds this product. */
+    public function stocks()
+    {
+        return $this->hasMany(Stock::class, 'product_id');
     }
 }

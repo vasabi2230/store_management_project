@@ -11,4 +11,9 @@ class Branch extends Model
     public $timestamps = false; // Disable default Laravel timestamps
 
     protected $fillable = ['logo', 'name', 'phone', 'address', 'email'];
+
+    public function warehouses()
+    {
+        return $this->hasMany(Warehouse::class, 'branch_id');
+    }
 }

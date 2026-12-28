@@ -18,9 +18,14 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 use Maatwebsite\Excel\Facades\Excel;
+use App\Services\StockService;
 
 class PurchaseController extends Controller
 {
+    public function __construct(private StockService $stock)
+    {
+    }
+
     /**
      * List all purchases.
      */
@@ -118,8 +123,9 @@ class PurchaseController extends Controller
         $suppliers = Supplier::all();
         $branches = Branch::all();
         $products = Product::all();
+        $warehouses = Warehouse::orderBy('name')->get(['id', 'name', 'branch_id']);
 
-        return view('purchases.create', compact('suppliers', 'branches', 'products'));
+        return view('purchases.create', compact('suppliers', 'branches', 'products', 'warehouses'));
     }
 
     /**
@@ -129,6 +135,7 @@ class PurchaseController extends Controller
     {
         $validated = $request->validate([
             'branch_id' => ['required', Rule::exists('tbl_branches', 'id')],
+            'warehouse_id' => ['required', Rule::exists('tbl_warehouses', 'id')->where('branch_id', $request->branch_id)],
             'supplier_id' => ['required', Rule::exists('tbl_suppliers', 'id')],
             'date' => ['required', 'date'],
             'items' => ['required', 'array', 'min:1'],
@@ -137,6 +144,8 @@ class PurchaseController extends Controller
             'items.*.quantity' => ['required', 'numeric', 'min:1'],
         ], [
             'items.required' => 'Please add at least one product to the table before saving.',
+            'warehouse_id.required' => 'Choose the warehouse where the goods are stored.',
+            'warehouse_id.exists' => 'This warehouse does not belong to the selected branch.',
         ]);
 
         DB::beginTransaction();
@@ -187,9 +196,7 @@ class PurchaseController extends Controller
                     'subtotal' => $subtotal,
                 ]);
 
-                if ($product) {
-                    $product->increment('quantity', $quantity);
-                }
+                $this->stock->add((int) $productId, (int) $request->warehouse_id, $quantity, 'purchase', 'purchase', $purchase->id);
             }
 
             $purchase->total = $grandTotal;
@@ -235,8 +242,9 @@ class PurchaseController extends Controller
         $suppliers = Supplier::all();
         $branches = Branch::all();
         $products = Product::all();
+        $warehouses = Warehouse::orderBy('name')->get(['id', 'name', 'branch_id']);
 
-        return view('purchases.edit', compact('purchase', 'suppliers', 'branches', 'products'));
+        return view('purchases.edit', compact('purchase', 'suppliers', 'branches', 'products', 'warehouses'));
     }
 
     /**
@@ -249,6 +257,7 @@ class PurchaseController extends Controller
 
         $validated = $request->validate([
             'branch_id' => ['required', Rule::exists('tbl_branches', 'id')],
+            'warehouse_id' => ['required', Rule::exists('tbl_warehouses', 'id')->where('branch_id', $request->branch_id)],
             'supplier_id' => ['required', Rule::exists('tbl_suppliers', 'id')],
             'date' => ['required', 'date'],
             'items' => ['required', 'array', 'min:1'],
@@ -260,13 +269,8 @@ class PurchaseController extends Controller
         DB::beginTransaction();
 
         try {
-            // Reverse stock added by the old items before replacing them.
-            foreach ($purchase->items as $oldItem) {
-                $product = Product::find($oldItem->product_id);
-                if ($product) {
-                    $product->decrement('quantity', $oldItem->quantity);
-                }
-            }
+            // Take the goods of the old version out of the warehouse before replacing them.
+            $this->stock->releasePurchase($purchase);
             $purchase->items()->delete();
 
             $formattedDate = Carbon::parse($request->date)->format('Y-m-d H:i:s');
@@ -299,9 +303,7 @@ class PurchaseController extends Controller
                     'subtotal' => $subtotal,
                 ]);
 
-                if ($product) {
-                    $product->increment('quantity', $quantity);
-                }
+                $this->stock->add((int) $productId, (int) $request->warehouse_id, $quantity, 'purchase', 'purchase', $purchase->id);
             }
 
             $purchase->total = $grandTotal;
@@ -336,12 +338,8 @@ class PurchaseController extends Controller
         DB::beginTransaction();
 
         try {
-            foreach ($purchase->items as $item) {
-                $product = Product::find($item->product_id);
-                if ($product) {
-                    $product->decrement('quantity', $item->quantity);
-                }
-            }
+            // the goods of this purchase leave the warehouse (refused if they were already sold)
+            $this->stock->releasePurchase($purchase);
 
             $purchase->items()->delete();
             $purchase->delete();
@@ -377,12 +375,7 @@ class PurchaseController extends Controller
             $purchases = Purchase::with('items')->whereIn('id', $ids)->get();
 
             foreach ($purchases as $purchase) {
-                foreach ($purchase->items as $item) {
-                    $product = Product::find($item->product_id);
-                    if ($product) {
-                        $product->decrement('quantity', $item->quantity);
-                    }
-                }
+                $this->stock->releasePurchase($purchase);
                 $purchase->items()->delete();
                 $purchase->delete();
                 PurchasePayment::where('transaction', 'purchase')

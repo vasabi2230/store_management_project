@@ -2,36 +2,85 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\InsufficientStockException;
 use App\Exports\SalesExport;
-// use App\Imports\SalesImport;
 use App\Models\Branch;
 use App\Models\Customer;
 use App\Models\Product;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\SalePayment;
+use App\Models\User;
+use App\Services\StockService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Maatwebsite\Excel\Facades\Excel;
-use Illuminate\Support\Facades\Auth;
+
 class SaleController extends Controller
 {
+    public function __construct(private StockService $stock)
+    {
+    }
+
+    // ------------------------------------------------------------------
+    // who may see / sell what
+    // ------------------------------------------------------------------
+
+    /** A staff member only sees and handles the sales of his own branch. The admin sees everything. */
+    private function scoped($query)
+    {
+        $user = Auth::user();
+
+        if ($user && ! $user->isAdmin()) {
+            $user->branch_id
+                ? $query->where('branch_id', $user->branch_id)
+                : $query->whereRaw('1 = 0');
+        }
+
+        return $query;
+    }
+
+    private function authorizeSale(Sale $sale): void
+    {
+        abort_unless(Auth::user()->canAccessBranch($sale->branch_id), 403, 'This sale belongs to another branch.');
+    }
+
+    /** The branch a new sale is sold from: the admin chooses it, a staff member always sells from his own. */
+    private function sellingBranch(Request $request): int
+    {
+        $user = Auth::user();
+
+        return (int) ($user->isAdmin() ? $request->input('branch_id') : $user->branch_id);
+    }
+
+    // ------------------------------------------------------------------
+    // list
+    // ------------------------------------------------------------------
+
     public function index(Request $request)
     {
+        $user = $request->user();
         $perPage = $request->get('per_page', 20);
-        $search = trim($request->input('search'));
-        $query = Sale::with(['customer', 'branch', 'items.product', 'returns']);
-        if ($search) {
-            $query->where('reference_no', 'ILIKE', "%{$search}%")
-                ->orWhere('payment_status', 'ILIKE', "%{$search}%")
-                ->orWhere('branch_id', 'ILIKE', "%{$search}%")
-                ->orWhereHas('customer', function ($q) use ($search) {
-                    $q->where('name', 'ILIKE', "%{$search}%");
-                });
+        $search = trim((string) $request->input('search'));
+
+        $query = $this->scoped(Sale::with(['customer', 'branch', 'user', 'items.product', 'returns']));
+
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('reference_no', 'ILIKE', "%{$search}%")
+                    ->orWhere('payment_status', 'ILIKE', "%{$search}%")
+                    ->orWhereHas('customer', fn ($c) => $c->where('name', 'ILIKE', "%{$search}%"))
+                    ->orWhereHas('branch', fn ($b) => $b->where('name', 'ILIKE', "%{$search}%"))
+                    ->orWhereHas('user', fn ($u) => $u->where('name', 'ILIKE', "%{$search}%"));
+            });
         }
         if ($request->filled('branch_id')) {
             $query->where('branch_id', $request->branch_id);
+        }
+        if ($request->filled('user_id')) {
+            $query->where('user_id', $request->user_id);
         }
         if ($request->filled('customer_id')) {
             $query->where('customer_id', $request->customer_id);
@@ -39,7 +88,7 @@ class SaleController extends Controller
         if ($request->filled('reference_no')) {
             $query->where('reference_no', 'ILIKE', '%'.$request->reference_no.'%');
         }
-          if ($request->filled('start_date')) {
+        if ($request->filled('start_date')) {
             $query->where('date', '>=', $request->start_date);
         }
         if ($request->filled('end_date')) {
@@ -53,22 +102,25 @@ class SaleController extends Controller
         if (! empty($statuses)) {
             $query->whereIn('payment_status', $statuses);
         }
-        $branches = Branch::orderBy('name')->get();
-        $allSales = Sale::orderBy('reference_no')->get(['id', 'reference_no']);
+
+        $branches = $user->isAdmin() ? Branch::orderBy('name')->get() : Branch::where('id', $user->branch_id)->get();
+        $creators = $user->isAdmin() ? User::orderBy('name')->get(['id', 'name']) : collect();
+        $allSales = $this->scoped(Sale::query())->orderBy('reference_no')->get(['id', 'reference_no']);
         $customers = Customer::orderBy('name')->get();
-        $sales = Sale::orderBy('reference_no')->get();
+
+        $count = (clone $query)->count();
         $sales = $query->orderBy('date', 'desc')
-            ->paginate($perPage === 'all' ? Sale::count() : (int) $perPage)
+            ->paginate($perPage === 'all' ? max($count, 1) : (int) $perPage)
             ->withQueryString();
 
         $stats = [
-            'total_sales' => Sale::count(),
-            'grand_total' => Sale::sum('grand_total'),
-            'total_paid' => Sale::sum('paid'),
-            'total_balance' => Sale::sum('balance'),
+            'total_sales' => $this->scoped(Sale::query())->count(),
+            'grand_total' => $this->scoped(Sale::query())->sum('grand_total'),
+            'total_paid' => $this->scoped(Sale::query())->sum('paid'),
+            'total_balance' => $this->scoped(Sale::query())->sum('balance'),
         ];
 
-        return view('sales.index', compact('sales', 'allSales', 'branches', 'customers', 'stats', 'perPage', 'search'));
+        return view('sales.index', compact('sales', 'allSales', 'branches', 'creators', 'customers', 'stats', 'perPage', 'search'));
     }
 
     private function nextReferenceNo(): string
@@ -129,24 +181,39 @@ class SaleController extends Controller
         return [$discount, $grandTotal];
     }
 
+    // ------------------------------------------------------------------
+    // create / store
+    // ------------------------------------------------------------------
+
     public function create()
     {
-        $customers = Customer::all();
-        $products = Product::all();
+        $user = Auth::user();
 
-        // Include branches/warehouses only if models exist
-        $branches = class_exists('\App\Models\Branch') ? Branch::all() : collect();
+        if (! $user->isAdmin() && ! $user->branch_id) {
+            return redirect()->route('sales.index')
+                ->with('error', 'Your account has no branch yet. Ask the admin to set your branch, then you can sell.');
+        }
 
+        $customers = Customer::orderBy('name')->get();
+        $products = Product::with(['category', 'unit'])->orderBy('name')->get();
+        $branches = $user->isAdmin() ? Branch::orderBy('name')->get() : Branch::where('id', $user->branch_id)->get();
         $referenceNo = $this->nextReferenceNo();
 
-        return view('sales.create', compact('customers', 'products', 'branches', 'referenceNo'));
+        // [product_id => [branch_id => stock]]: the form shows the stock of the branch that is selling
+        $stockMap = $this->stock->branchStockMap();
+        $branchNames = Branch::pluck('name', 'id');
+        $myBranchId = $user->isAdmin() ? null : (int) $user->branch_id;
+
+        return view('sales.create', compact('customers', 'products', 'branches', 'referenceNo', 'stockMap', 'branchNames', 'myBranchId'));
     }
 
     public function store(Request $request)
     {
+        $user = Auth::user();
+
         $request->validate([
             'reference_no' => 'required|string|max:50|unique:tbl_sales,reference_no',
-            'branch_id' => 'required|exists:tbl_branches,id',
+            'branch_id' => $user->isAdmin() ? 'required|exists:tbl_branches,id' : 'nullable',
             'customer_id' => 'required|exists:tbl_customers,id',
             'date' => 'required|date',
             'discount_percent' => 'nullable|numeric|min:0|max:100',
@@ -159,6 +226,13 @@ class SaleController extends Controller
             'items.*.quantity' => 'required|numeric|min:1',
             'items.*.unit_price' => 'required|numeric|min:0',
         ]);
+
+        // a staff member always sells from HIS branch (whatever the form says)
+        $branchId = $this->sellingBranch($request);
+        if (! $branchId) {
+            return redirect()->back()->withInput()
+                ->with('error', 'Your account has no branch yet. Ask the admin to set your branch, then you can sell.');
+        }
 
         // 1. total of the items (before any discount)
         $total = 0;
@@ -175,12 +249,12 @@ class SaleController extends Controller
 
         [$discount, $grandTotal] = $this->calculateTotals($total, $percent, $dollar, $shipping, $paid);
 
-        // 3. save
+        // 3. save (and take the goods out of the branch's warehouses)
         DB::beginTransaction();
         try {
             $sale = Sale::create([
                 'reference_no' => $request->reference_no,
-                'branch_id' => $request->branch_id,
+                'branch_id' => $branchId,
                 'customer_id' => $request->customer_id,
                 'date' => $request->date,
                 'total' => $total,
@@ -194,12 +268,12 @@ class SaleController extends Controller
                 'balance' => round($grandTotal - $paid, 2),
                 'payment_status' => $this->paymentStatus($paid, $grandTotal),
             ]);
-           $sale->forceFill(['user_id' => Auth::id()])->save();
+            $sale->forceFill(['user_id' => Auth::id()])->save();
 
             // the amount paid when the sale is created is the FIRST payment in the history
             if ($paid > 0) {
                 SalePayment::create([
-                    'user_id'        => Auth::id() ?? 0,
+                    'user_id' => Auth::id() ?? 0,
                     'date' => now(),
                     'reference_no' => SalePayment::nextReferenceNo(),
                     'transaction' => 'sale',
@@ -212,25 +286,27 @@ class SaleController extends Controller
             }
 
             foreach ($request->items as $item) {
-                $subtotal = $item['quantity'] * $item['unit_price'];
-
                 SaleItem::create([
                     'sale_id' => $sale->id,
                     'product_id' => $item['product_id'],
                     'quantity' => $item['quantity'],
                     'unit_price' => $item['unit_price'],
-                    'subtotal' => $subtotal,
+                    'subtotal' => $item['quantity'] * $item['unit_price'],
                 ]);
 
-                $product = Product::find($item['product_id']);
-                if ($product) {
-                    $product->decrement('quantity', $item['quantity']);
-                }
+                // stock - : only the warehouses of THIS branch are used
+                $this->stock->take((int) $item['product_id'], $branchId, (float) $item['quantity'], 'sale', 'sale', $sale->id);
             }
 
             DB::commit();
 
             return redirect()->route('sales.index')->with('success', 'Sale completed successfully!');
+        } catch (InsufficientStockException $e) {
+            DB::rollBack();
+
+            return redirect()->back()->withInput()
+                ->with('error', $e->getMessage())
+                ->with('stock_shortage', $e->shortage());
         } catch (\Exception $e) {
             DB::rollBack();
 
@@ -238,30 +314,54 @@ class SaleController extends Controller
         }
     }
 
+    // ------------------------------------------------------------------
+    // show / edit / update / delete
+    // ------------------------------------------------------------------
+
     public function show(int $id)
     {
-
-        $sale = Sale::with(['customer', 'branch', 'items.product.unit'])->findOrFail($id);
+        $sale = Sale::with(['customer', 'branch', 'user', 'items.product.unit'])->findOrFail($id);
+        $this->authorizeSale($sale);
 
         return view('sales.show', compact('sale'));
     }
 
     public function edit($id)
     {
-        $sale = Sale::findOrFail($id);
+        $sale = Sale::with('items')->findOrFail($id);
+        $this->authorizeSale($sale);
+
+        if ($sale->returns()->exists()) {
+            return redirect()->route('sales.index')
+                ->with('error', 'This sale already has a return, so it cannot be edited any more (the stock would not match).');
+        }
+
         $customers = Customer::all();
         $products = Product::all();
         $branches = Branch::all();
 
-        return view('sales.edit', compact('sale', 'customers', 'products', 'branches'));
+        // what can be sold in this edit = the stock of the branch + what this sale already took
+        $stockMap = $this->stock->branchStockMap();
+        $own = $sale->items->groupBy('product_id')->map(fn ($rows) => (float) $rows->sum('quantity'));
+        $editStock = [];
+        foreach ($products as $product) {
+            $editStock[$product->id] = (float) ($stockMap[$product->id][$sale->branch_id] ?? 0) + (float) ($own[$product->id] ?? 0);
+        }
+
+        return view('sales.edit', compact('sale', 'customers', 'products', 'branches', 'editStock'));
     }
 
     public function update(Request $request, $id)
     {
-        $sale = Sale::findOrFail($id);
+        $sale = Sale::with('items')->findOrFail($id);
+        $this->authorizeSale($sale);
+
+        if ($sale->returns()->exists()) {
+            return redirect()->route('sales.index')
+                ->with('error', 'This sale already has a return, so it cannot be edited any more (the stock would not match).');
+        }
 
         $request->validate([
-            'branch_id' => 'required|exists:tbl_branches,id',
             'customer_id' => 'required|exists:tbl_customers,id',
             'date' => 'required|date',
             'discount_percent' => 'nullable|numeric|min:0|max:100',
@@ -273,6 +373,12 @@ class SaleController extends Controller
             'items.*.quantity' => 'required|numeric|min:1',
             'items.*.unit_price' => 'required|numeric|min:0',
         ]);
+
+        // the branch of a sale cannot change: its goods came from that branch's warehouses
+        $branchId = (int) ($sale->branch_id ?: $this->sellingBranch($request));
+        if (! $branchId) {
+            return redirect()->back()->withInput()->with('error', 'This sale has no branch. Choose a branch first.');
+        }
 
         // 1. new total of the items (before any discount)
         $total = 0;
@@ -293,20 +399,13 @@ class SaleController extends Controller
         // 3. save
         DB::beginTransaction();
         try {
-            // Restore product quantities from the original sale
-            foreach ($sale->items as $item) {
-                $product = Product::find($item->product_id);
-                if ($product) {
-                    $product->increment('quantity', $item->quantity);
-                }
-            }
+            // the goods of the old version go back to the warehouses they came from
+            $this->stock->releaseSale($sale);
 
-            // Delete existing sale items
             $sale->items()->delete();
 
-            // Update sale details
             $sale->update([
-                'branch_id' => $request->branch_id,
+                'branch_id' => $branchId,
                 'customer_id' => $request->customer_id,
                 'date' => $request->date,
                 'total' => $total,
@@ -321,27 +420,27 @@ class SaleController extends Controller
                 'payment_status' => $this->paymentStatus($paid, $grandTotal),
             ]);
 
-            // Create new sale items and update product quantities
             foreach ($request->items as $item) {
-                $subtotal = $item['quantity'] * $item['unit_price'];
-
                 SaleItem::create([
                     'sale_id' => $sale->id,
                     'product_id' => $item['product_id'],
                     'quantity' => $item['quantity'],
                     'unit_price' => $item['unit_price'],
-                    'subtotal' => $subtotal,
+                    'subtotal' => $item['quantity'] * $item['unit_price'],
                 ]);
 
-                $product = Product::find($item['product_id']);
-                if ($product) {
-                    $product->decrement('quantity', $item['quantity']);
-                }
+                $this->stock->take((int) $item['product_id'], $branchId, (float) $item['quantity'], 'sale', 'sale', $sale->id);
             }
 
             DB::commit();
 
             return redirect()->route('sales.index')->with('success', 'Sale updated successfully!');
+        } catch (InsufficientStockException $e) {
+            DB::rollBack();
+
+            return redirect()->back()->withInput()
+                ->with('error', $e->getMessage())
+                ->with('stock_shortage', $e->shortage());
         } catch (\Exception $e) {
             DB::rollBack();
 
@@ -351,10 +450,21 @@ class SaleController extends Controller
 
     public function destroy($id)
     {
-        $sale = Sale::findOrFail($id);
-        $sale->items()->delete();
-        $sale->payments()->delete();   // the payment history goes with the sale
-        $sale->delete();
+        $sale = Sale::with('items')->findOrFail($id);
+        $this->authorizeSale($sale);
+
+        try {
+            DB::transaction(function () use ($sale) {
+                // the goods that are still out of the shop go back to their warehouses
+                $this->stock->releaseSale($sale);
+
+                $sale->items()->delete();
+                $sale->payments()->delete();   // the payment history goes with the sale
+                $sale->delete();
+            });
+        } catch (\Exception $e) {
+            return redirect()->route('sales.index')->with('error', 'Delete failed: '.$e->getMessage());
+        }
 
         return redirect()->route('sales.index')->with('success', 'Sale record deleted successfully!');
     }
@@ -367,16 +477,15 @@ class SaleController extends Controller
             return redirect()->back()->with('error', 'Please select at least one sale to export.');
         }
 
+        // a staff member can only export the sales of his own branch
+        $selectedIds = $this->scoped(Sale::query())->whereIn('id', $selectedIds)->pluck('id')->all();
+
+        if (empty($selectedIds)) {
+            return redirect()->back()->with('error', 'You can only export the sales of your own branch.');
+        }
+
         $fileName = 'sales_export_'.now()->format('d_m_Y_H_i_s').'.xlsx';
 
         return Excel::download(new SalesExport($selectedIds), $fileName);
     }
-
-    // public function import(Request $request){
-    //     $request->validate([
-    //         'excel_file' => 'required|mimes:xlsx,xls,csv'
-    //     ]);
-    //     Excel::import(new SalesImport, $request->file('excel_file'));
-    //     return redirect()->route('sales.index')->with('success', 'Sales data imported successfully!');
-    // }
 }

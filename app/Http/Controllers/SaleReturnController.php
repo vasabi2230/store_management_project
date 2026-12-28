@@ -9,12 +9,31 @@ use App\Models\SalePayment;
 use App\Models\SaleReturn;
 use App\Models\SaleReturnItem;
 use App\Models\Customer;
+use App\Exceptions\InsufficientStockException;
+use App\Services\StockService;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class SaleReturnController extends Controller
 {
+    public function __construct(private StockService $stock)
+    {
+    }
+
+    /** A staff member only sees the sales / returns of his own branch. */
+    private function ownBranchOnly($query)
+    {
+        $user = Auth::user();
+
+        if ($user && ! $user->isAdmin()) {
+            $user->branch_id ? $query->where('branch_id', $user->branch_id) : $query->whereRaw('1 = 0');
+        }
+
+        return $query;
+    }
+
     // ------------------------------------------------------------------
     // LIST
     // ------------------------------------------------------------------
@@ -22,7 +41,7 @@ class SaleReturnController extends Controller
     {
         $search = trim((string) $request->input('search'));
 
-        $query = SaleReturn::with(['customer', 'sale']);
+        $query = $this->ownBranchOnly(SaleReturn::with(['customer', 'sale']));
 
         if ($search !== '') {
             $query->where(function ($mainQuery) use ($search) {
@@ -49,7 +68,7 @@ class SaleReturnController extends Controller
             'total' => (float) SaleReturn::sum('total'),
         ];
 
-        $allSales = Sale::orderBy('reference_no')->get(['id', 'reference_no']);
+        $allSales = $this->ownBranchOnly(Sale::query())->orderBy('reference_no')->get(['id', 'reference_no']);
         $customers = Customer::orderBy('name')->get();
 
         $count = (clone $query)->count();
@@ -70,7 +89,7 @@ class SaleReturnController extends Controller
     // ------------------------------------------------------------------
     public function create(Request $request)
     {
-        $sales = Sale::with('customer')->orderByDesc('id')
+        $sales = $this->ownBranchOnly(Sale::with('customer'))->orderByDesc('id')
             ->get(['id', 'reference_no', 'customer_id']);
 
         $sale = null;
@@ -79,6 +98,7 @@ class SaleReturnController extends Controller
 
         if ($request->filled('sale_id')) {
             $sale = Sale::with(['customer', 'items.product.unit'])->findOrFail($request->sale_id);
+            abort_unless(Auth::user()->canAccessBranch($sale->branch_id), 403, 'This sale belongs to another branch.');
             $discountRatio = $this->discountRatio($sale);
             $returned = $this->returnedBySaleItem($sale->id);
             $nextReferenceNo = $this->nextReferenceNo(); 
@@ -123,6 +143,7 @@ class SaleReturnController extends Controller
         $saleReturn = DB::transaction(function () use ($request, $lines) {
             // lock the sale so two people cannot return the same goods at the same time
             $sale = Sale::lockForUpdate()->findOrFail($request->sale_id);
+            abort_unless(Auth::user()->canAccessBranch($sale->branch_id), 403, 'This sale belongs to another branch.');
             $saleItems = SaleItem::with('product')->where('sale_id', $sale->id)->get()->keyBy('id');
             $returned = $this->returnedBySaleItem($sale->id);
 
@@ -186,11 +207,11 @@ class SaleReturnController extends Controller
                 'note' => $request->note,
             ]);
 
-            // ---- 4. stock + (the goods are back in the shop) ----
+            // ---- 4. stock + (the goods go back into the warehouse they were sold from) ----
             foreach ($rows as $row) {
                 SaleReturnItem::create($row + ['sale_return_id' => $saleReturn->id]);
 
-                Product::where('id', $row['product_id'])->increment('quantity', $row['quantity']);
+                $this->stock->restoreReturned($sale, (int) $row['product_id'], (float) $row['quantity'], $saleReturn->id);
             }
 
             // ---- 5. money - and the sale status (completed / partial_return / returned) ----
@@ -232,6 +253,7 @@ class SaleReturnController extends Controller
     public function show($id)
     {
         $saleReturn = SaleReturn::with(['customer', 'sale', 'branch', 'items.product.unit'])->findOrFail($id);
+        abort_unless(Auth::user()->canAccessBranch($saleReturn->branch_id), 403, 'This return belongs to another branch.');
 
         return view('returns.show', compact('saleReturn'));
     }
@@ -242,17 +264,17 @@ class SaleReturnController extends Controller
     public function destroy($id)
     {
         $saleReturn = SaleReturn::with('items')->findOrFail($id);
+        abort_unless(Auth::user()->canAccessBranch($saleReturn->branch_id), 403, 'This return belongs to another branch.');
 
+        try {
         DB::transaction(function () use ($saleReturn) {
             $sale = Sale::lockForUpdate()->find($saleReturn->sale_id);
             $note = $this->refundNote($saleReturn);
             $total = (float) $saleReturn->total;
             $refund = (float) $saleReturn->refund_amount;
 
-            // stock - (the goods leave the shop again)
-            foreach ($saleReturn->items as $item) {
-                Product::where('id', $item->product_id)->decrement('quantity', $item->quantity);
-            }
+            // stock - (the goods leave the warehouses again)
+            $this->stock->releaseReturn($saleReturn);
 
             $saleReturn->items()->delete();
             $saleReturn->delete();
@@ -277,6 +299,9 @@ class SaleReturnController extends Controller
                     ->delete();
             }
         });
+        } catch (InsufficientStockException $e) {
+            return back()->with('error', 'This return cannot be deleted because the goods were sold again. '.$e->getMessage());
+        }
 
         return redirect()->route('sale-returns.index')
             ->with('success', 'Return deleted: stock taken out again and the invoice was restored.');

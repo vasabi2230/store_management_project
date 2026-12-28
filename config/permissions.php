@@ -18,6 +18,8 @@ return [
         'customers'    => ['label' => 'Customers',    'actions' => ['view', 'create', 'edit', 'delete']],
         'sales'        => ['label' => 'Sales',        'actions' => ['view', 'create', 'edit', 'delete']],
         'sale-returns' => ['label' => 'Sale returns', 'actions' => ['view', 'create', 'delete']],
+        'stock'        => ['label' => 'Stock of all branches', 'actions' => ['view']],
+        'transfers'    => ['label' => 'Stock transfers',       'actions' => ['view', 'create', 'edit', 'delete']],
         'reports'      => ['label' => 'Reports',      'actions' => ['view']],
         'users'        => ['label' => 'Users',        'actions' => ['view', 'create', 'edit', 'delete']],
     ],
@@ -45,6 +47,10 @@ return [
         'update'  => 'edit',
         'toggle'  => 'edit',
         'destroy' => 'delete',
+        // stock transfers: asking = create, answering (approve / reject) = edit, cancelling your own request = create
+        'approve' => 'edit',
+        'reject'  => 'edit',
+        'cancel'  => 'create',
     ],
 
 ];

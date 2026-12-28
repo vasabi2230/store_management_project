@@ -17,6 +17,7 @@ class User extends Authenticatable
         'role',
         'is_active',
         'phone',
+        'branch_id',
         'avatar',
         'permissions',
         'last_login_at',
@@ -47,6 +48,22 @@ class User extends Authenticatable
     public function hasPermission(string $key): bool
     {
         return $this->isAdmin() || in_array($key, $this->permissions ?? [], true);
+    }
+
+    /** The branch of this person (staff sell only its stock). The admin has no limit. */
+    public function branch()
+    {
+        return $this->belongsTo(Branch::class, 'branch_id');
+    }
+
+    /** May this person work with something of this branch? (admin: everything, staff: only his own branch) */
+    public function canAccessBranch(?int $branchId): bool
+    {
+        if ($this->isAdmin()) {
+            return true;
+        }
+
+        return $this->branch_id !== null && $branchId !== null && (int) $this->branch_id === (int) $branchId;
     }
 
     public function avatarUrl(): ?string

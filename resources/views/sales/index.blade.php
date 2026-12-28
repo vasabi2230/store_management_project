@@ -261,6 +261,19 @@
                                 @endforeach
                             </select>
                         </div>
+                        @if ($creators->isNotEmpty())
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold">Created by</label>
+                                <select name="user_id" class="form-select js-example-basic-single">
+                                    <option value="">Select user</option>
+                                    @foreach ($creators as $creator)
+                                        <option value="{{ $creator->id }}" {{ request('user_id') == $creator->id ? 'selected' : '' }}>
+                                            {{ $creator->name }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        @endif
                         <div class="col-md-4">
                             <label class="form-label fw-semibold">Start Date</label>
                             <input type="datetime-local" name="start_date" id="startDate" class="form-control"
@@ -358,6 +371,7 @@
                             <th class="ps-3"><input type="checkbox" id="selectAll" class="form-check-input" /></th>
                             <th>Reference</th>
                             <th>Branch</th>
+                            <th>Created By</th>
                             <th>Date</th>
                             <th>Customer</th>
                             <th>Total</th>
@@ -397,6 +411,7 @@
                                     </a>
                                 </td>
                                 <td>{{ $sale->branch->name ?? 'N/A' }}</td>
+                                <td>{{ $sale->user->name ?? 'N/A' }}</td>
                                 <td style="width: 10%">
                                     {{ $sale->date ? \Carbon\Carbon::parse($sale->date)->format('d-m-Y H:i') : '' }}
                                 </td>
@@ -507,6 +522,7 @@
                                         </a>
                                     </td>
                                     <td>{{ $ret->branch->name ?? 'N/A' }}</td>
+                                    <td></td>
                                     <td>{{ $ret->date ? $ret->date->format('d-m-Y h:i') : '' }}</td>
                                     <td>{{ $sale->customer->name ?? 'N/A' }}</td>
                                     <td class="text-danger">-${{ number_format($retGross, 2) }}</td>
@@ -527,7 +543,7 @@
                             @endforeach
                         @empty
                             <tr>
-                                <td colspan="13" class="text-muted py-4 text-center">No sales records found.</td>
+                                <td colspan="14" class="text-muted py-4 text-center">No sales records found.</td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -536,6 +552,7 @@
                             <th class="ps-3"></th>
                             <th>Reference</th>
                             <th>Branch</th>
+                            <th>Created By</th>
                             <th>Date</th>
                             <th>Customer</th>
                             <th>${{ number_format($sumTotal, 2) }}</th>

@@ -71,18 +71,11 @@
                     <!-- Branch, Customer & Date Row -->
                     <div class="row g-3 mb-4">
                         <div class="col-md-4">
-                            <label class="form-label fw-bold">Branch <span class="text-danger">*</span></label>
-                            <select class="js-example-basic-single form-select" name="branch_id" required>
-                                <option value="">-- Select Branch --</option>
-                                @foreach ($branches ?? [] as $branch)
-                                    <option
-                                        value="{{ $branch->id }}"
-                                        {{ old('branch_id', $sale->branch_id) == $branch->id ? 'selected' : '' }}
-                                    >
-                                        {{ $branch->name }}
-                                    </option>
-                                @endforeach
-                            </select>
+                            <label class="form-label fw-bold">Branch</label>
+                            {{-- the branch of a sale cannot change: its goods came from the warehouses of this branch --}}
+                            <input type="text" class="form-control" value="{{ $sale->branch->name ?? '-' }}" disabled />
+                            <input type="hidden" name="branch_id" value="{{ $sale->branch_id }}" />
+                            <div class="form-text">The branch of a sale cannot be changed.</div>
                         </div>
                         <div class="col-md-4">
                             <label class="form-label fw-bold">Customer <span class="text-danger">*</span></label>
@@ -154,7 +147,7 @@
                                     data-name="{{ $product->name }}"
                                     data-code="{{ $product->code }}"
                                     data-price="{{ $product->price }}"
-                                    data-qty="{{ $product->quantity }}"
+                                    data-qty="{{ $editStock[$product->id] ?? 0 }}"
                                 >
                                     <div>
                                         <strong class="text-primary">[{{ $product->code }}]</strong>
@@ -162,7 +155,7 @@
                                         <small class="text-muted">({{ $catName }})</small>
                                     </div>
                                     <div>
-                                        <span class="badge bg-secondary">Stock: {{ $product->quantity }}</span>
+                                        <span class="badge {{ ($editStock[$product->id] ?? 0) > 0 ? 'bg-secondary' : 'bg-danger' }}">Stock: {{ rtrim(rtrim(number_format($editStock[$product->id] ?? 0, 2, '.', ''), '0'), '.') ?: '0' }}</span>
                                         <span class="badge bg-success ms-1">${{ number_format($product->price, 2) }}</span>
                                     </div>
                                 </div>
@@ -434,7 +427,7 @@
             const fmt = (n) => (Math.round(n * 100) / 100).toFixed(2);
 
             function toggleSearchState() {
-                const branchSelected = branchSelect && branchSelect.value.trim() !== '';
+                const branchSelected = !branchSelect || branchSelect.value.trim() !== '';
                 const customerSelected = customerSelect && customerSelect.value.trim() !== '';
 
                 if (branchSelected && customerSelected) {

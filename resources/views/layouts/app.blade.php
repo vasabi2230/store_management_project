@@ -399,6 +399,61 @@
                 </li>
                 @endcan
 
+                {{-- ===== STOCK & TRANSFERS ===== --}}
+                @if (auth()->user()->can('stock.view') || auth()->user()->can('transfers.view'))
+                @php $waitingTransfers = \App\Models\StockTransfer::waitingFor(auth()->user()); @endphp
+                <li>
+                    <button
+                        type="button"
+                        class="menu-toggle {{ request()->is('stock*') || request()->is('transfers*') ? 'is-open' : '' }}"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#menu-stock"
+                        aria-expanded="{{ request()->is('stock*') || request()->is('transfers*') ? 'true' : 'false' }}"
+                    >
+                        <i class="bi bi-boxes menu-icon"></i>
+                        Stock
+                        @if ($waitingTransfers > 0)
+                            <span class="badge bg-danger rounded-pill ms-2">{{ $waitingTransfers }}</span>
+                        @endif
+                        <i class="bi bi-chevron-down chevron"></i>
+                    </button>
+
+                    <div id="menu-stock" class="collapse {{ request()->is('stock*') || request()->is('transfers*') ? 'show' : '' }}">
+                        <ul class="submenu">
+                            @can('stock.view')
+                            <li>
+                                <a
+                                    href="{{ route('stock.index') }}"
+                                    class="nav-link {{ request()->routeIs('stock.*') ? 'is-active' : '' }}"
+                                >Stock of all branches</a>
+                            </li>
+                            @endcan
+                            @can('transfers.view')
+                            <li>
+                                <a
+                                    href="{{ route('transfers.index') }}"
+                                    class="nav-link {{ request()->routeIs('transfers.index', 'transfers.show') ? 'is-active' : '' }}"
+                                >
+                                    Transfers
+                                    @if ($waitingTransfers > 0)
+                                        <span class="badge bg-danger rounded-pill ms-1">{{ $waitingTransfers }}</span>
+                                    @endif
+                                </a>
+                            </li>
+                            @endcan
+                            @can('transfers.create')
+                            <li>
+                                <a
+                                    href="{{ route('transfers.create') }}"
+                                    class="nav-link {{ request()->routeIs('transfers.create') ? 'is-active' : '' }}"
+                                >Request transfer</a>
+                            </li>
+                            @endcan
+                        </ul>
+                    </div>
+                </li>
+                @endif
+
                 {{-- ==== Units ====--}}
                 @can('units.view')
                 <li>

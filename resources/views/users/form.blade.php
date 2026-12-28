@@ -69,6 +69,26 @@
                         <option value="admin" {{ $role === 'admin' ? 'selected' : '' }}>Admin</option>
                     </select>
                 </div>
+                <div class="col-md-4" id="branchBox">
+                    <label class="form-label fw-semibold">
+                        Branch <span class="text-muted fw-normal">(staff sell only the stock of this branch)</span>
+                    </label>
+                    @if(auth()->user()->isAdmin())
+                        <select name="branch_id" id="branchSelect" class="form-select @error('branch_id') is-invalid @enderror">
+                            <option value="">-- No branch --</option>
+                            @foreach($branches as $branch)
+                                <option value="{{ $branch->id }}" {{ (string) old('branch_id', $user->branch_id) === (string) $branch->id ? 'selected' : '' }}>
+                                    {{ $branch->name }}
+                                </option>
+                            @endforeach
+                        </select>
+                        @error('branch_id') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                        <div class="form-text" id="branchHelp"></div>
+                    @else
+                        <input type="text" class="form-control" value="{{ $user->branch->name ?? '-' }}" disabled>
+                        <div class="form-text">Only an admin can change the branch.</div>
+                    @endif
+                </div>
                 <div class="col-md-2 d-flex align-items-end">
                     <div class="form-check form-switch mb-2">
                         <input class="form-check-input" type="checkbox" name="is_active" id="isActive" value="1"
@@ -141,6 +161,14 @@
         const isAdmin = roleSelect.value === 'admin';
         note.style.display = isAdmin ? 'block' : 'none';
         boxes.forEach(function (box) { box.disabled = isAdmin; });
+
+        // staff must have a branch; an admin can sell for every branch
+        const branchSelect = document.getElementById('branchSelect');
+        const help = document.getElementById('branchHelp');
+        if (branchSelect) {
+            branchSelect.required = !isAdmin;
+            if (help) help.textContent = isAdmin ? 'An admin can sell for every branch, so a branch is optional.' : 'Required: this person can sell only the stock of this branch.';
+        }
     }
     roleSelect.addEventListener('change', checkRole);
     checkRole();

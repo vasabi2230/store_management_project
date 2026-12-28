@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Branch;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -14,7 +15,7 @@ class UserController extends Controller
     {
         $search = trim((string) $request->input('search'));
 
-        $query = User::query()->when($search !== '', function ($q) use ($search) {
+        $query = User::with('branch')->when($search !== '', function ($q) use ($search) {
             $q->where(function ($q) use ($search) {
                 $q->where('name', 'ilike', "%{$search}%")
                   ->orWhere('email', 'ilike', "%{$search}%")
@@ -52,8 +53,9 @@ class UserController extends Controller
    public function create()
 {
     $user = new User(['role' => 'staff', 'is_active' => true, 'permissions' => []]);
+    $branches = Branch::orderBy('name')->get();
 
-    return view('users.form', compact('user'));
+    return view('users.form', compact('user', 'branches'));
 }
 
 public function store(Request $request)
@@ -67,8 +69,9 @@ public function store(Request $request)
     public function edit(Request $request, User $user)
     {
         $this->guardAdminAccount($request, $user);
+        $branches = Branch::orderBy('name')->get();
 
-        return view('users.form', compact('user'));
+        return view('users.form', compact('user', 'branches'));
     }
 
     public function update(Request $request, User $user)
@@ -152,11 +155,18 @@ public function store(Request $request)
             'email'    => ['required', 'email', 'max:150', Rule::unique('users', 'email')->ignore($user?->id)],
             'phone'    => ['nullable', 'string', 'max:30', Rule::unique('users', 'phone')->ignore($user?->id)],
             'role'     => 'required|in:admin,staff',
+            // staff sell only the stock of this branch; only an admin can set or change it
+            'branch_id' => [
+                'nullable',
+                'exists:tbl_branches,id',
+                Rule::requiredIf(fn () => $request->user()->isAdmin() && $request->input('role') === 'staff'),
+            ],
             'password' => [$user ? 'nullable' : 'required', 'string', 'min:8', 'confirmed'],
         ], [
             'name.unique'  => 'This name is already used by another user. Choose another name.',
             'email.unique' => 'This email is already used by another user.',
             'phone.unique' => 'This phone number is already used by another user.',
+            'branch_id.required' => 'Choose the branch of this staff member (he can sell only its stock).',
         ]);
 
         $data['is_active']   = $request->boolean('is_active');
@@ -165,6 +175,7 @@ public function store(Request $request)
         // a person who is not an admin cannot make admins and cannot give more than he has himself
         if (!$request->user()->isAdmin()) {
             $data['role']        = $user?->role ?? 'staff';
+            $data['branch_id']   = $user?->branch_id;   // only an admin changes the branch
             $data['permissions'] = array_values(array_intersect($data['permissions'], $request->user()->permissions ?? []));
         }
 

@@ -58,6 +58,13 @@
                     </select>
                 </div>
                 <div class="col-md-4">
+                    <label class="form-label fw-bold">Warehouse <span class="text-danger">*</span></label>
+                    <select class="js-example-basic-single form-select" name="warehouse_id" id="warehouse_id" required>
+                        <option value="">-- Select Warehouse --</option>
+                    </select>
+                    <div class="form-text">The goods of this purchase are stored in this warehouse.</div>
+                </div>
+                <div class="col-md-4">
                     <label class="form-label fw-bold">Supplier <span class="text-danger">*</span></label>
                     <select class="js-example-basic-single form-select" name="supplier_id" required>
                         <option value="">-- Select Supplier --</option>
@@ -382,4 +389,29 @@
             });
         });
     </script>
+    @push('scripts')
+        <script>
+            // the warehouse list follows the branch: only the warehouses of the chosen branch
+            (function () {
+                const WAREHOUSES = @json($warehouses);
+                const $branch = $('select[name="branch_id"]');
+                const $wh = $('#warehouse_id');
+                const wanted = @json((string) old('warehouse_id', $purchase->warehouse_id));
+
+                function fillWarehouses() {
+                    const branch = String($branch.val() || '');
+                    const keep = $wh.val() || wanted;
+                    const list = WAREHOUSES.filter((w) => String(w.branch_id) === branch);
+
+                    $wh.empty().append(new Option('-- Select Warehouse --', '', false, false));
+                    list.forEach((w) => $wh.append(new Option(w.name, w.id, false, String(w.id) === String(keep))));
+                    if (list.length === 1 && !$wh.val()) $wh.val(list[0].id);
+                    $wh.trigger('change.select2');
+                }
+
+                $branch.on('change select2:select select2:clear', fillWarehouses);
+                fillWarehouses();
+            })();
+        </script>
+    @endpush
 @endsection

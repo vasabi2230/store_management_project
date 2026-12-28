@@ -62,17 +62,24 @@
                     <div class="row g-3 mb-4">
                         <div class="col-md-4">
                             <label class="form-label fw-bold">Branch <span class="text-danger">*</span></label>
-                            <select class="js-example-basic-single form-select" name="branch_id" required>
-                                <option value="">-- Select Branch --</option>
-                                @foreach ($branches ?? [] as $branch)
-                                    <option
-                                        value="{{ $branch->id }}"
-                                        {{ old('branch_id') == $branch->id ? 'selected' : '' }}
-                                    >
-                                        {{ $branch->name }}
-                                    </option>
-                                @endforeach
-                            </select>
+                            @if ($myBranchId)
+                                {{-- a staff member always sells from the stock of his own branch --}}
+                                <input type="text" class="form-control" value="{{ $branchNames[$myBranchId] ?? '' }}" disabled />
+                                <input type="hidden" name="branch_id" value="{{ $myBranchId }}" />
+                                <div class="form-text">You sell from the stock of your own branch.</div>
+                            @else
+                                <select class="js-example-basic-single form-select" name="branch_id" required>
+                                    <option value="">-- Select Branch --</option>
+                                    @foreach ($branches ?? [] as $branch)
+                                        <option
+                                            value="{{ $branch->id }}"
+                                            {{ old('branch_id') == $branch->id ? 'selected' : '' }}
+                                        >
+                                            {{ $branch->name }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            @endif
                         </div>
                         <div class="col-md-4">
                             <label class="form-label fw-bold">Customer <span class="text-danger">*</span></label>
@@ -99,6 +106,9 @@
                             />
                         </div>
                     </div>
+
+                    {{-- red box: a product is out of stock in this branch -> shows the other branches + "Request transfer" --}}
+                    <div id="stockAlert" class="d-none"></div>
 
                     <!-- 1. Search Box & Dropdown Container -->
                     <div class="position-relative mb-4" style="z-index: 1050">
@@ -135,8 +145,8 @@
                                 overflow-y: auto;
                             "
                         >
-                            {{-- only products with stock are listed: out-of-stock products are hidden --}}
-                            @foreach (collect($products ?? [])->filter(fn ($p) => (float) $p->quantity > 0) as $product)
+                            {{-- every product is listed: the badge shows the stock of the branch that is selling (JavaScript) --}}
+                            @foreach (collect($products ?? []) as $product)
                                 @php $catName = $product->category->name ?? 'N/A'; @endphp
                                 <div
                                     class="search-item border-bottom d-flex justify-content-between align-items-center p-3"
@@ -146,7 +156,6 @@
                                     data-code="{{ $product->code }}"
                                     data-unit="{{ $product->unit->name ?? '' }}"
                                     data-price="{{ $product->price }}"
-                                    data-qty="{{ $product->quantity }}"
                                 >
                                     <div>
                                         <strong class="text-primary">[{{ $product->code }}]</strong>
@@ -156,7 +165,7 @@
                                         <small class="text-muted">({{ $product->unit->name ?? 'N/A' }})</small>
                                     </div>
                                     <div>
-                                        <span class="badge bg-secondary">Stock: {{ $product->quantity }}</span>
+                                        <span class="badge bg-secondary stock-badge">Stock: ...</span>
                                         <span class="badge bg-success ms-1">${{ number_format($product->price, 2) }}</span>
                                     </div>
                                 </div>
@@ -369,6 +378,22 @@
             const totalDisplay = document.getElementById('total_display');
             const searchItems = document.querySelectorAll('.search-item');
 
+            // ---- stock of the branch that is selling ----
+            const STOCK = @json($stockMap);                 // { productId: { branchId: quantity } }
+            const BRANCHES = @json($branchNames);           // { branchId: name }
+            const MY_BRANCH = @json($myBranchId);           // staff: his branch. admin: null (he chooses)
+            const CAN_TRANSFER = @json(auth()->user()->can('transfers.create'));
+            const TRANSFER_URL = @json(route('transfers.create'));
+            const alertBox = document.getElementById('stockAlert');
+
+            const currentBranch = () => (MY_BRANCH ? String(MY_BRANCH) : branchSelect ? String(branchSelect.value || '') : '');
+            const stockOf = (pid) => Number((STOCK[pid] || {})[currentBranch()] || 0);
+            const esc = (s) => {
+                const d = document.createElement('div');
+                d.textContent = s;
+                return d.innerHTML;
+            };
+
             // Paid / discount / shipping / summary elements
             const paidInput = document.getElementById('paid_amount');
             const percentSelect = document.getElementById('discount_percent');
@@ -393,7 +418,7 @@
             const fmt = (n) => (Math.round(n * 100) / 100).toFixed(2);
 
             function toggleSearchState() {
-                const branchSelected = branchSelect && branchSelect.value.trim() !== '';
+                const branchSelected = currentBranch() !== '';
                 const customerSelected = customerSelect && customerSelect.value.trim() !== '';
 
                 if (branchSelected && customerSelected) {
@@ -419,6 +444,89 @@
             }
 
             toggleSearchState();
+
+            /* ---------- stock badges + the "out of stock" red box ---------- */
+            function refreshStockBadges() {
+                searchItems.forEach((item) => {
+                    const qty = stockOf(item.dataset.id);
+                    const badge = item.querySelector('.stock-badge');
+                    if (badge) {
+                        badge.textContent = qty > 0 ? 'Stock: ' + qty : 'Out of stock';
+                        badge.className = 'badge stock-badge ' + (qty > 0 ? 'bg-secondary' : 'bg-danger');
+                    }
+                    item.classList.toggle('out-of-stock', qty <= 0);
+                    item.style.opacity = qty > 0 ? '' : '.65';
+                });
+            }
+
+            function hideStockAlert() {
+                alertBox.className = 'd-none';
+                alertBox.innerHTML = '';
+            }
+
+            // not enough stock in THIS branch: say it, show who has it, and offer the transfer request
+            function showStockAlert(id, name, wanted) {
+                const here = stockOf(id);
+                const mine = BRANCHES[currentBranch()] || 'this branch';
+                const others = Object.keys(STOCK[id] || {})
+                    .filter((b) => String(b) !== currentBranch() && Number(STOCK[id][b]) > 0)
+                    .map((b) => ({ id: b, name: BRANCHES[b] || '#' + b, qty: Number(STOCK[id][b]) }));
+
+                let html = '<div class="d-flex align-items-start gap-2"><i class="fa-solid fa-triangle-exclamation mt-1"></i><div class="flex-grow-1">';
+                html += '<strong>' + esc(name) + '</strong> ' + (here > 0
+                    ? 'has only <strong>' + here + '</strong> left in <strong>' + esc(mine) + '</strong> (you need ' + wanted + ').'
+                    : 'is <strong>out of stock</strong> in <strong>' + esc(mine) + '</strong>.');
+
+                if (others.length) {
+                    html += '<div class="mt-2">Available in other branches:</div><ul class="mb-1">';
+                    others.forEach((o) => {
+                        const url = TRANSFER_URL + '?product_id=' + id + '&quantity=' + Math.max(wanted - here, 1)
+                            + '&from_branch_id=' + o.id + (MY_BRANCH ? '' : '&to_branch_id=' + currentBranch());
+                        html += '<li>' + esc(o.name) + ': <strong>' + o.qty + '</strong>'
+                            + (CAN_TRANSFER ? ' <a class="btn btn-sm btn-outline-danger ms-2 py-0" target="_blank" href="' + url + '">Request transfer</a>' : '')
+                            + '</li>';
+                    });
+                    html += '</ul>';
+                    if (!CAN_TRANSFER) html += '<div class="small">Ask the admin to request a transfer for you.</div>';
+                } else {
+                    html += '<div class="mt-1">No other branch has this product either.</div>';
+                }
+
+                html += '</div><button type="button" class="btn-close" aria-label="Close"></button></div>';
+                alertBox.className = 'alert alert-danger mb-3';
+                alertBox.innerHTML = html;
+                alertBox.querySelector('.btn-close').addEventListener('click', hideStockAlert);
+                alertBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+
+            // the admin changed the branch: the stock is different, so the added products are cleared
+            let lastBranch = currentBranch();
+            function onBranchChange() {
+                if (currentBranch() === lastBranch) return;
+
+                if (entriesBody.querySelectorAll('tr').length) {
+                    if (!confirm('Every branch has its own stock, so the products you added will be removed. Continue?')) {
+                        if (branchSelect) {
+                            branchSelect.value = lastBranch;
+                            if (window.jQuery) window.jQuery(branchSelect).trigger('change.select2');
+                        }
+                        return;
+                    }
+                    entriesBody.innerHTML = '';
+                    recalculateRowNumbers();
+                    calculateTotal();
+                }
+
+                lastBranch = currentBranch();
+                hideStockAlert();
+                refreshStockBadges();
+            }
+
+            if (branchSelect) {
+                branchSelect.addEventListener('change', onBranchChange);
+                if (window.jQuery) window.jQuery(branchSelect).on('select2:select select2:clear', onBranchChange);
+            }
+            refreshStockBadges();
 
             // 1. Live Search Logic
             input.addEventListener('input', function () {
@@ -453,14 +561,14 @@
                     const unit = this.dataset.unit;
                     const name = this.dataset.name;
                     const price = parseFloat(this.dataset.price) || 0;
-                    const stock = parseFloat(this.dataset.qty) || 0;
+                    const stock = stockOf(id);
 
                     input.value = '';
                     results.style.display = 'none';
 
-                    // out of stock: cannot be sold
+                    // out of stock in this branch: cannot be sold here (but it can be requested from another branch)
                     if (stock <= 0) {
-                        alert('"' + name + '" is out of stock and cannot be sold.');
+                        showStockAlert(id, name, 1);
                         return;
                     }
 
@@ -469,7 +577,7 @@
                         const qtyInput = existingRow.querySelector('.row-qty');
                         const next = parseInt(qtyInput.value || 0) + 1;
                         if (next > stock) {
-                            alert('Only ' + stock + ' of "' + name + '" in stock.');
+                            showStockAlert(id, name, next);
                             return;
                         }
                         qtyInput.value = next;
@@ -578,8 +686,9 @@
                 const max = parseFloat(row.dataset.stock) || 0;
                 const qtyInput = row.querySelector('.row-qty');
                 if ((parseFloat(qtyInput.value) || 0) > max) {
+                    const wanted = parseFloat(qtyInput.value) || 0;
                     qtyInput.value = max;
-                    alert('Only ' + max + ' of "' + row.dataset.name + '" in stock.');
+                    showStockAlert(row.id.replace('row_item_', ''), row.dataset.name, wanted);
                 }
             }
 
@@ -714,6 +823,11 @@
             });
 
             updateSummary();
+
+            @if (session('stock_shortage'))
+                @php $short = session('stock_shortage'); @endphp
+                showStockAlert(@json($short['product_id']), @json($short['product']), @json($short['wanted']));
+            @endif
         });
     </script>
 @endsection
