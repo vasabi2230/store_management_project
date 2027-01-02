@@ -29,8 +29,8 @@ class SalesReportV2Export implements FromCollection, WithHeadings, ShouldAutoSiz
     {
         return ['No', 'Date', 'Invoice', 'Customer', 'Phone', 'Address',
                 'Product', 'Qty', 'Unit Price', 'Subtotal',
-                'Shipping', 'Discount', 'Grand Total', 'Paid', 'Balance',
-                'Payment Status', 'Return Qty', 'Return Money'];
+                'Shipping', 'Discount','Return Qty', 'Return Money' , 'Grand Total', 'Paid', 'Balance',
+                'Payment Status'];
     }
 
     public function styles(Worksheet $sheet)
@@ -65,7 +65,7 @@ class SalesReportV2Export implements FromCollection, WithHeadings, ShouldAutoSiz
         $rows = collect();
         $row = 2;   // row 1 is the heading
         $no = 0;
-        $tQty = $tSub = $tShip = $tDisc = $tGrand = $tPaid = $tBal = $tRetQty = $tRetMoney = 0;
+        $tQty = $tSub = $tShip = $tDisc= $tRetQty = $tRetMoney  = $tGrand = $tPaid = $tBal = 0;
 
         foreach ($sales as $sale) {
             $items = $sale->items;
@@ -104,12 +104,13 @@ class SalesReportV2Export implements FromCollection, WithHeadings, ShouldAutoSiz
                     round($sub, 2),
                     $first ? $ship : '',
                     $first ? $disc : '',
+                    $retQty,
+                    $retMoney,
                     $first ? $grand : '',
                     $first ? $paid : '',
                     $first ? $bal : '',
                     $first ? ucfirst($sale->payment_status ?: 'pending') : '',
-                    $retQty,
-                    $retMoney,
+                  
                 ]);
 
                 $tQty += $qty;
@@ -135,8 +136,8 @@ class SalesReportV2Export implements FromCollection, WithHeadings, ShouldAutoSiz
         $rows->push([
             '', '', '', 'TOTAL', '', '', '',
             $tQty, '', round($tSub, 2),
-            round($tShip, 2), round($tDisc, 2), round($tGrand, 2), round($tPaid, 2), round($tBal, 2),
-            '', $tRetQty, round($tRetMoney, 2),
+            round($tShip, 2), round($tDisc, 2),$tRetQty, round($tRetMoney, 2), round($tGrand, 2), round($tPaid, 2), round($tBal, 2),
+            
         ]);
 
         $this->lastRow = $row;   // the TOTAL row
@@ -151,7 +152,7 @@ class SalesReportV2Export implements FromCollection, WithHeadings, ShouldAutoSiz
                 $sheet = $event->sheet->getDelegate();
 
                 // invoice columns merged over the invoice's product rows
-                $mergeCols = ['A', 'B', 'C', 'D', 'E', 'F', 'K', 'L', 'M', 'N', 'O', 'P'];
+                $mergeCols = ['A', 'B', 'C', 'D', 'E', 'F', 'K', 'L', 'O', 'P','Q','R'];
 
                 foreach ($this->invoiceMerges as [$s, $e]) {
                     foreach ($mergeCols as $col) {
@@ -174,7 +175,7 @@ class SalesReportV2Export implements FromCollection, WithHeadings, ShouldAutoSiz
 
         return [
             'I' => $usd, 'J' => $usd, 'K' => $usd, 'L' => $usd,
-            'M' => $usd, 'N' => $usd, 'O' => $usd, 'R' => $usd,
+            'N' => $usd, 'O' => $usd, 'Q' => $usd, 'R' => $usd,
         ];
     }
 }

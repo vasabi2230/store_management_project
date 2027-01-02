@@ -64,6 +64,7 @@ Route::middleware(['auth', TrackActivity::class, CheckPermission::class])->group
     Route::get('stock/export', [StockController::class, 'export'])->name('stock.export');
     Route::get('stock', [StockController::class, 'index'])->name('stock.index');
 
+    Route::get('transfers/export', [StockTransferController::class, 'export'])->name('transfers.export');
     Route::resource('transfers', StockTransferController::class)->only(['index', 'create', 'store', 'show']);
     Route::post('transfers/{transfer}/approve', [StockTransferController::class, 'approve'])->name('transfers.approve');
     Route::post('transfers/{transfer}/reject', [StockTransferController::class, 'reject'])->name('transfers.reject');

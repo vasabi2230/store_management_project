@@ -29,10 +29,23 @@ class AuthController extends Controller
             'name'     => 'required|string',
             'password' => 'required|string',
         ]);
+        // the demo accounts stop working when the demo time is over
+        $demo = config('app.demo');
+        $demoUsernames = array_map(
+            static fn ($account) => strtolower(trim(is_array($account) ? ($account['name'] ?? '') : (string) $account)),
+            $demo['users'] ?? []
+        );
+
+        // if (! empty($demo['ends_at'])
+        //     && now()->greaterThan($demo['ends_at'])
+        //     && in_array(strtolower(trim($data['name'])), $demoUsernames, true)) {
+        //     return back()->withErrors(['name' => 'The demo time is over.'])->onlyInput('name');
+        // }
 
         if (!Auth::attempt(['name' => trim($data['name']), 'password' => $data['password']], $request->boolean('remember'))) {
             return back()->withErrors(['name' => 'Wrong name or password.'])->onlyInput('name');
         }
+
 
         $request->session()->regenerate();
         $user = $request->user();

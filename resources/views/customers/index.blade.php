@@ -9,31 +9,31 @@
                 <h3 class="fw-bold mb-0 text-dark">Customer Management</h3>
                 <span class="text-muted">You can download the table as excel & You can import data using excel file.</span>
             </div>
-                <div class="dropdown">
-                    <button class="btn btn-outline-secondary dropdown-toggle btn-sm" type="button" data-bs-toggle="dropdown">
-                        <i class="fa-solid fa-bolt me-1"></i> Actions
-                    </button>
-                    <ul class="dropdown-menu dropdown-menu-end">
-                        <li>
-                            <a href="{{ route('customers.create') }}" class="dropdown-item"><i
-                                    class="fa-solid fa-plus me-1"></i> Add Product</a>
-                        </li>
-                        <li>
-                            <button type="button" class="dropdown-item" onclick="exportSelectedCustomers()">
-                                <i class="fa-solid fa-file-arrow-down me-2"></i> Export Selected
-                            </button>
-                        </li>
-                        <li>
-                            <button type="button" class="dropdown-item" data-bs-toggle="modal"
-                                data-bs-target="#importExcelModal">
-                                <i class="fa-solid fa-file-arrow-down me-2"></i>Import From Excel File
-                            </button>
-                        </li>
-                    </ul>
-                </div>
+            <div class="dropdown">
+                <button class="btn btn-outline-secondary dropdown-toggle btn-sm" type="button" data-bs-toggle="dropdown">
+                    <i class="fa-solid fa-bolt me-1"></i> Actions
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li>
+                        <a href="{{ route('customers.create') }}" class="dropdown-item"><i
+                                class="fa-solid fa-plus me-1"></i> Add Product</a>
+                    </li>
+                    <li>
+                        <button type="button" class="dropdown-item" onclick="exportSelectedCustomers()">
+                            <i class="fa-solid fa-file-arrow-down me-2"></i> Export Selected
+                        </button>
+                    </li>
+                    <li>
+                        <button type="button" class="dropdown-item" data-bs-toggle="modal"
+                            data-bs-target="#importExcelModal">
+                            <i class="fa-solid fa-file-arrow-down me-2"></i>Import From Excel File
+                        </button>
+                    </li>
+                </ul>
+            </div>
         </div>
-        </div>
-        {{-- @if (session('success'))
+    </div>
+    {{-- @if (session('success'))
             <div class="alert alert-success alert-dismissible fade show" role="alert">
                 <i class="fa-solid fa-circle-check me-2"></i>{{ session('success') }}
                 <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
@@ -112,10 +112,10 @@
                 @method('DELETE')
                 <div class="card-header d-flex align-items-center justify-content-between bg-white py-2">
                     <span class="fw-bold text-secondary fs-6">Customer List</span>
-                    <button type="submit" class="btn btn-danger btn-sm rounded-2 d-none" id="bulkDeleteBtn"
+                    {{-- <button type="submit" class="btn btn-danger btn-sm rounded-2 d-none" id="bulkDeleteBtn"
                         onclick="return confirm('Are you sure you want to delete selected customers?');">
                         <i class="fa-solid fa-trash me-1"></i> Delete Selected
-                    </button>
+                    </button> --}}
                 </div>
 
                 <div class="card">
@@ -146,17 +146,25 @@
                                             <td>{{ $customer->email ?? 'N/A' }}</td>
                                             <td>{{ $customer->address ?? 'N/A' }}</td>
                                             <td class="pe-4 text-end">
-                                                <button type="button"
-                                                    class="btn edit-customer-btn btn-sm btn-outline-secondary me-1"
-                                                    data-id="{{ $customer->id }}" data-name="{{ $customer->name }}"
-                                                    data-phone="{{ addslashes($customer->phone ?? '') }}"
-                                                    data-email="{{ $customer->email }}"
-                                                    data-address="{{ $customer->address }}">
-                                                    <i class="fa-solid fa-pen"></i>
-                                                    <button type="button" class="btn btn-danger btn-sm"
-                                                        onclick="confirmDelete({{ $customer->id }}, '{{ addslashes($customer->name) }}')">
-                                                        <i class="fa-solid fa-trash"></i>
-                                                    </button>
+                                                <div class="dropdown">
+                                                    <button type="button"
+                                                        class="btn btn-outline-secondary btn-sm dropdown-toggle"
+                                                        data-bs-toggle="dropdown">Actions</button>
+                                                    <ul class="dropdown-menu dropdown-menu-end">
+                                                        <a class="btn edit-customer-btn dropdown-item"
+                                                            data-id="{{ $customer->id }}"
+                                                            data-name="{{ $customer->name }}"
+                                                            data-phone="{{ addslashes($customer->phone ?? '') }}"
+                                                            data-email="{{ $customer->email }}"
+                                                            data-address="{{ $customer->address }}">
+                                                            <i class="fa-solid fa-pen"></i>Edit
+                                                        </a>
+                                                        <button type="button" class="text-danger dropdown-item"
+                                                            onclick="confirmDelete({{ $customer->id }}, '{{ addslashes($customer->name) }}')">
+                                                            <i class="fa-solid fa-trash"></i>Delete
+                                                        </button>
+                                                    </ul>
+                                                </div>
                                             </td>
                                         </tr>
                                     @empty

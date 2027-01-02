@@ -16,7 +16,7 @@
             }
 
             /* the <ul> that holds the tags disappears as a box,
-                                                                               so the tags and the typing field sit side by side in the row */
+                                                                                       so the tags and the typing field sit side by side in the row */
             .payment-field .select2-container--default .select2-selection--multiple .select2-selection__rendered {
                 display: contents !important;
             }
@@ -267,7 +267,8 @@
                                 <select name="user_id" class="form-select js-example-basic-single">
                                     <option value="">Select user</option>
                                     @foreach ($creators as $creator)
-                                        <option value="{{ $creator->id }}" {{ request('user_id') == $creator->id ? 'selected' : '' }}>
+                                        <option value="{{ $creator->id }}"
+                                            {{ request('user_id') == $creator->id ? 'selected' : '' }}>
                                             {{ $creator->name }}
                                         </option>
                                     @endforeach

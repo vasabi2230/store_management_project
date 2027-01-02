@@ -72,6 +72,31 @@ class StockService
             ->sum('s.quantity');
     }
 
+    /** How many pieces of a product ONE warehouse has. */
+    public function availableInWarehouse(int $productId, int $warehouseId): float
+    {
+        return (float) DB::table('tbl_stocks')
+            ->where('product_id', $productId)->where('warehouse_id', $warehouseId)
+            ->sum('quantity');
+    }
+
+    /** [product_id => [warehouse_id => quantity]] (only warehouses that hold something) - used by the transfer form. */
+    public function warehouseStockMap(?array $productIds = null): array
+    {
+        $query = DB::table('tbl_stocks')->where('quantity', '>', 0);
+
+        if ($productIds !== null) {
+            $query->whereIn('product_id', $productIds);
+        }
+
+        $map = [];
+        foreach ($query->get(['product_id', 'warehouse_id', 'quantity']) as $row) {
+            $map[(int) $row->product_id][(int) $row->warehouse_id] = (float) $row->quantity;
+        }
+
+        return $map;
+    }
+
     /** [product_id => [branch_id => quantity]] - used by the sale and transfer forms. */
     public function branchStockMap(?array $productIds = null): array
     {
@@ -159,7 +184,7 @@ class StockService
 
         if ($qty < 0 && $have + $qty < -self::EPS) {
             if (! $clamp) {
-                throw new InsufficientStockException($productId, $this->branchOfWarehouse($warehouseId), abs($qty), $have);
+                throw new InsufficientStockException($productId, $this->branchOfWarehouse($warehouseId), abs($qty), $have, $warehouseId);
             }
 
             $qty = -$have;
@@ -243,6 +268,17 @@ class StockService
         $this->change($productId, $toWarehouseId, $qty, 'transfer_in', 'transfer', $transferId, $note);
 
         return $plan;
+    }
+
+    /** Move goods from one warehouse to another warehouse (an approved transfer INSIDE one branch). */
+    public function moveBetweenWarehouses(int $productId, int $fromWarehouseId, int $toWarehouseId, float $qty, int $transferId, ?string $note = null): void
+    {
+        if ($fromWarehouseId === $toWarehouseId) {
+            throw new \InvalidArgumentException('The source and the destination warehouse must be different.');
+        }
+
+        $this->change($productId, $fromWarehouseId, -abs($qty), 'transfer_out', 'transfer', $transferId, $note);
+        $this->change($productId, $toWarehouseId, abs($qty), 'transfer_in', 'transfer', $transferId, $note);
     }
 
     // ------------------------------------------------------------------

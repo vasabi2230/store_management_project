@@ -123,4 +123,14 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+   'demo' => [
+    'ends_at'  => env('DEMO_ENDS_AT'),
+    'password' => env('DEMO_PASSWORD'), // optional fallback
+    'users'    => [
+        'Admin'   => ['name' => 'Admin', 'password' => env('DEMO_ADMIN_PASSWORD')],
+        'Staff 1' => ['name' => 'Staff1',      'password' => env('DEMO_STAFF1_PASSWORD')],
+        'Staff 2' => ['name' => 'Staff2',        'password' => env('DEMO_STAFF2_PASSWORD')],
+    ],
+],
 ];
+

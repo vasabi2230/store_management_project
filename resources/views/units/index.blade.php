@@ -3,31 +3,31 @@
 @section('title', 'Units - Store Manager')
 
 @section('content')
-<div class="card mb-3 border-0 shadow-sm">
-    <div class="card-header d-flex justify-content-between align-items-center">
-        <h3 class="fw-bold text-dark">Unit Management</h3>
-        <a href="{{ route('units.create') }}" class="btn btn-secondary">
-            <i class="fa-solid fa-plus me-1"></i> Add Unit
-        </a>
+    <div class="card mb-3 border-0 shadow-sm">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h3 class="fw-bold text-dark">Unit Management</h3>
+            <a href="{{ route('units.create') }}" class="btn btn-outline-secondary">
+                <i class="fa-solid fa-plus me-1"></i> Add Unit
+            </a>
+        </div>
     </div>
-
     {{-- @if (session('success'))
-        <div class="alert alert-success alert-dismissible fade show" role="alert">
-            <i class="fa-solid fa-circle-check me-2"></i>{{ session('success') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-    @endif
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                <i class="fa-solid fa-circle-check me-2"></i>{{ session('success') }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        @endif
 
-    @if ($errors->any())
-        <div class="alert alert-danger alert-dismissible fade show" role="alert">
-            <ul class="mb-0 ps-3">
-                @foreach ($errors->all() as $error)
-                    <li><i class="fa-solid fa-exclamation me-1"></i> {{ $error }}</li>
-                @endforeach
-            </ul>
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-    @endif --}}
+        @if ($errors->any())
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                <ul class="mb-0 ps-3">
+                    @foreach ($errors->all() as $error)
+                        <li><i class="fa-solid fa-exclamation me-1"></i> {{ $error }}</li>
+                    @endforeach
+                </ul>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        @endif --}}
 
     <div class="card border-0 shadow-sm">
         <div class="card-body p-0">
@@ -35,7 +35,7 @@
                 <table class="table-hover mb-0 table align-middle">
                     <thead class="table-light">
                         <tr>
-                            <th class="ps-4">ID</th>
+                            {{-- <th class="ps-4">ID</th> --}}
                             <th>Unit Name</th>
                             <th>Description</th>
                             <th class="pe-4 text-end">Actions</th>
@@ -44,26 +44,27 @@
                     <tbody>
                         @forelse ($units as $unit)
                             <tr>
-                                <td class="font-monospace ps-4">{{ $unit->id }}</td>
+                                {{-- <td class="font-monospace ps-4">{{ $unit->id }}</td> --}}
                                 <td class="fw-semibold">{{ $unit->name }}</td>
                                 <td>{{ $unit->description ?? 'N/A' }}</td>
                                 <td class="pe-4 text-end">
-                                    <button
-                                        type="button"
-                                        class="edit-unit-btn btn btn-sm btn-outline-secondary me-1"
-                                        data-id="{{ $unit->id }}"
-                                        data-name="{{ addslashes($unit->name) }}"
-                                        data-description="{{ addslashes($unit->description ?? '') }}"
-                                    >
-                                        <i class="fa-solid fa-pen"></i>
-                                    </button>
-                                    <button
-                                        type="button"
-                                        class="btn btn-sm btn-outline-danger"
-                                        onclick="confirmDelete({{ $unit->id }}, '{{ addslashes($unit->name) }}')"
-                                    >
-                                        <i class="fa-solid fa-trash"></i>
-                                    </button>
+                                    <div class="dropdown">
+                                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle"
+                                            data-bs-toggle="dropdown">Actions</button>
+                                        <ul class="dropdown-menu dropdown-menu-end">
+                                            <button type="button" class="edit-unit-btn dropdown-item"
+                                                data-id="{{ $unit->id }}" data-name="{{ addslashes($unit->name) }}"
+                                                data-description="{{ addslashes($unit->description ?? '') }}">
+                                                <i class="fa-solid fa-pen me-2"></i>Edit
+                                            </button>
+                                            <button type="button" class="dropdown-item text-danger"
+                                                onclick="confirmDelete({{ $unit->id }}, '{{ addslashes($unit->name) }}')">
+                                                <i class="fa-solid fa-trash me-2"></i>Delete
+                                            </button>
+                                        </ul>
+                                    </div>
+
+
                                 </td>
                             </tr>
                         @empty
@@ -125,27 +126,17 @@
                                 <i class="fa-solid fa-arrow-right-long fs-4 text-muted"></i>
                             </div>
                             <div style="width: 45%">
-                                <label for="modalNewName" class="form-label fw-semibold"
-                                    >New Name <span class="text-danger">*</span></label>
-                                <input
-                                    type="text"
-                                    class="form-control"
-                                    id="modalNewName"
-                                    name="name"
-                                    placeholder="Enter new Unit name..."
-                                />
+                                <label for="modalNewName" class="form-label fw-semibold">New Name <span
+                                        class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="modalNewName" name="name"
+                                    placeholder="Enter new Unit name..." />
                             </div>
                         </div>
 
                         <div>
                             <label for="modalDescription" class="form-label fw-semibold">Description</label>
-                            <textarea
-                                class="form-control"
-                                id="modalDescription"
-                                name="description"
-                                rows="3"
-                                placeholder="Enter unit description..."
-                            ></textarea>
+                            <textarea class="form-control" id="modalDescription" name="description" rows="3"
+                                placeholder="Enter unit description..."></textarea>
                         </div>
                     </div>
 
@@ -161,7 +152,7 @@
             </div>
         </div>
     </div>
-</div>
+
     <script>
         function confirmDelete(id, name) {
             document.getElementById('deleteUnitName').textContent = '"' + name + '"';
@@ -170,7 +161,7 @@
             const deleteModal = new bootstrap.Modal(document.getElementById('deleteConfirmModal'));
             deleteModal.show();
         }
-        document.addEventListener('DOMContentLoaded', function () {
+        document.addEventListener('DOMContentLoaded', function() {
             const editModalElement = document.getElementById('editUnitModal');
             if (!editModalElement) return;
 
@@ -181,7 +172,7 @@
             const descriptionInput = document.getElementById('modalDescription');
 
             document.querySelectorAll('.edit-unit-btn').forEach((button) => {
-                button.addEventListener('click', function () {
+                button.addEventListener('click', function() {
                     const unitId = this.dataset.id;
                     const unitName = this.dataset.name;
                     const unitDescription = this.dataset.description;

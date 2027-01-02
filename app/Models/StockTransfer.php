@@ -4,17 +4,25 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-/** A request to move some stock of one product from one branch to another. */
+/**
+ * A request to move stock:
+ *   - between two branches  (the giving branch's warehouses are used, first warehouse first), or
+ *   - inside ONE branch     (is_internal: from a chosen warehouse to another warehouse of the same branch)
+ * It can hold MANY products (items).
+ */
 class StockTransfer extends Model
 {
     protected $table = 'tbl_stock_transfers';
 
     protected $fillable = [
-        'reference_no', 'product_id', 'quantity', 'from_branch_id', 'to_branch_id', 'to_warehouse_id',
+        'reference_no', 'from_branch_id', 'from_warehouse_id', 'to_branch_id', 'to_warehouse_id', 'is_internal',
         'status', 'requested_by', 'decided_by', 'note', 'decision_note', 'decided_at',
     ];
 
-    protected $casts = ['decided_at' => 'datetime'];
+    protected $casts = [
+        'decided_at' => 'datetime',
+        'is_internal' => 'boolean',
+    ];
 
     public const PENDING = 'pending';
 
@@ -24,14 +32,19 @@ class StockTransfer extends Model
 
     public const CANCELLED = 'cancelled';
 
-    public function product()
+    public function items()
     {
-        return $this->belongsTo(Product::class, 'product_id');
+        return $this->hasMany(StockTransferItem::class, 'transfer_id');
     }
 
     public function fromBranch()
     {
         return $this->belongsTo(Branch::class, 'from_branch_id');
+    }
+
+    public function fromWarehouse()
+    {
+        return $this->belongsTo(Warehouse::class, 'from_warehouse_id');
     }
 
     public function toBranch()
@@ -57,6 +70,11 @@ class StockTransfer extends Model
     public function isPending(): bool
     {
         return $this->status === self::PENDING;
+    }
+
+    public function typeLabel(): string
+    {
+        return $this->is_internal ? 'Within branch' : 'Between branches';
     }
 
     /** The admin, or a person of the branch that has to GIVE the stock, may approve / reject. */

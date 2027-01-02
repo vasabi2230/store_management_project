@@ -20,7 +20,10 @@ class InsufficientStockException extends RuntimeException
 
     public string $branchName;
 
-    public function __construct(int $productId, ?int $branchId, float $wanted, float $have)
+    /**
+     * @param  int|null  $warehouseId  when the shortage is in ONE warehouse, the message names it
+     */
+    public function __construct(int $productId, ?int $branchId, float $wanted, float $have, ?int $warehouseId = null)
     {
         $this->productId = $productId;
         $this->branchId = $branchId;
@@ -31,10 +34,16 @@ class InsufficientStockException extends RuntimeException
             ? (string) (DB::table('tbl_branches')->where('id', $branchId)->value('name') ?? ('#'.$branchId))
             : 'this location';
 
+        $where = $this->branchName;
+        if ($warehouseId) {
+            $warehouse = (string) (DB::table('tbl_warehouses')->where('id', $warehouseId)->value('name') ?? ('#'.$warehouseId));
+            $where = 'warehouse "'.$warehouse.'" ('.$this->branchName.')';
+        }
+
         parent::__construct(sprintf(
             'Not enough stock for "%s" in %s: %s needed but only %s available.',
             $this->productName,
-            $this->branchName,
+            $where,
             self::fmt($wanted),
             self::fmt($have)
         ));

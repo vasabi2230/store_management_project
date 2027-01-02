@@ -41,10 +41,8 @@
         <div class="col-lg-3 col-6">
             <div class="card h-100 border-0 shadow-sm">
                 <div class="card-body d-flex align-items-center gap-3">
-                    <div
-                        class="rounded-3 bg-info bg-opacity-10 text-info d-flex align-items-center justify-content-center"
-                        style="width: 48px; height: 48px"
-                    >
+                    <div class="rounded-3 bg-info bg-opacity-10 text-info d-flex align-items-center justify-content-center"
+                        style="width: 48px; height: 48px">
                         <i class="fa-solid fa-users fs-5"></i>
                     </div>
                     <div>
@@ -63,12 +61,8 @@
                 <!-- Show Per Page Dropdown -->
                 <div class="d-flex align-items-center col-auto gap-2">
                     <label for="perPageSelect" class="fw-semibold text-secondary small mb-0">Show</label>
-                    <select
-                        id="perPageSelect"
-                        class="form-select form-select-sm"
-                        style="width: 80px"
-                        onchange="changePerPage(this.value)"
-                    >
+                    <select id="perPageSelect" class="form-select form-select-sm" style="width: 80px"
+                        onchange="changePerPage(this.value)">
                         <option value="10" {{ request('per_page') == '10' ? 'selected' : '' }}>10</option>
                         <option value="25" {{ request('per_page', '25') == '25' ? 'selected' : '' }}>25</option>
                         <option value="50" {{ request('per_page') == '50' ? 'selected' : '' }}>50</option>
@@ -85,15 +79,9 @@
                             <span class="input-group-text border-end-0 bg-white">
                                 <i class="fa-solid fa-magnifying-glass text-muted"></i>
                             </span>
-                            <input
-                                type="text"
-                                name="search"
-                                id="liveSearchInput"
-                                class="form-control border-start-0 ps-0"
-                                placeholder="Search name, phone, email, address..."
-                                value="{{ request('search') }}"
-                                autocomplete="off"
-                            />
+                            <input type="text" name="search" id="liveSearchInput"
+                                class="form-control border-start-0 ps-0" placeholder="Search name, phone, email, address..."
+                                value="{{ request('search') }}" autocomplete="off" />
                         </div>
                     </form>
                 </div>
@@ -107,7 +95,7 @@
                     <table class="table-hover mb-0 table align-middle">
                         <thead class="table-light">
                             <tr>
-                                <th class="ps-4">ID</th>
+                                {{-- <th class="ps-4">ID</th> --}}
                                 <th>Name</th>
                                 <th>Phone</th>
                                 <th>Email</th>
@@ -118,30 +106,31 @@
                         <tbody>
                             @forelse ($suppliers as $supplier)
                                 <tr>
-                                    <td class="font-monospace ps-4">{{ $supplier->id }}</td>
+                                    {{-- <td class="font-monospace ps-4">{{ $supplier->id }}</td> --}}
                                     <td class="fw-semibold">{{ $supplier->name }}</td>
                                     <td>{{ $supplier->phone ?? 'N/A' }}</td>
                                     <td>{{ $supplier->email ?? 'N/A' }}</td>
                                     <td>{{ $supplier->address ?? 'N/A' }}</td>
                                     <td class="pe-4 text-end">
-                                        <button
-                                            type="button"
-                                            class="edit-supplier-btn btn btn-sm btn-outline-secondary me-1"
-                                            data-id="{{ $supplier->id }}"
-                                            data-name="{{ $supplier->name }}"
-                                            data-phone="{{ $supplier->phone ?? '' }}"
-                                            data-email="{{ $supplier->email ?? '' }}"
-                                            data-address="{{ $supplier->address ?? '' }}"
-                                        >
-                                            <i class="fa-solid fa-pen"></i>
-                                        </button>
-                                        <button
-                                            type="button"
-                                            class="btn btn-sm btn-outline-danger"
-                                            onclick="confirmDelete({{ $supplier->id }}, '{{ addslashes($supplier->name) }}')"
-                                        >
-                                            <i class="fa-solid fa-trash"></i>
-                                        </button>
+                                        <div class="dropdown">
+                                            <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle"
+                                                data-bs-toggle="dropdown">Actions</button>
+                                            <ul class="dropdown-menu dropdown-menu-end">
+                                                <a class="edit-supplier-btn dropdown-item" data-id="{{ $supplier->id }}"
+                                                    data-name="{{ $supplier->name }}"
+                                                    data-phone="{{ $supplier->phone ?? '' }}"
+                                                    data-email="{{ $supplier->email ?? '' }}"
+                                                    data-address="{{ $supplier->address ?? '' }}">
+                                                    <i class="fa-solid fa-pen me-2"></i>Edit
+                                                </a>
+
+                                                <button type="button" class="dropdown-item text-danger"
+                                                    onclick="confirmDelete({{ $supplier->id }}, '{{ addslashes($supplier->name) }}')">
+                                                    <i class="fa-solid fa-trash me-2"></i>Delete
+                                                </button>
+                                            </ul>
+                                        </div>
+
                                     </td>
                                 </tr>
                             @empty
@@ -159,7 +148,8 @@
                 <div class="card-footer border-top-0 bg-white py-3">
                     <div class="d-flex justify-content-between align-items-center">
                         <div class="small text-muted">
-                            Showing {{ $suppliers->firstItem() }} to {{ $suppliers->lastItem() }} of {{ $suppliers->total() }} results
+                            Showing {{ $suppliers->firstItem() }} to {{ $suppliers->lastItem() }} of
+                            {{ $suppliers->total() }} results
                         </div>
                         <div>{{ $suppliers->appends(request()->query())->links('pagination::bootstrap-4') }}</div>
                     </div>
@@ -192,51 +182,30 @@
                                 <i class="fa-solid fa-arrow-right-long fs-4 text-muted"></i>
                             </div>
                             <div style="width: 45%">
-                                <label for="modalNewName" class="form-label fw-semibold"
-                                    >New Name <span class="text-danger">*</span></label>
-                                <input
-                                    type="text"
-                                    class="form-control"
-                                    id="modalNewName"
-                                    name="name"
-                                    placeholder="Enter new supplier name..."
-                                    required
-                                />
+                                <label for="modalNewName" class="form-label fw-semibold">New Name <span
+                                        class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="modalNewName" name="name"
+                                    placeholder="Enter new supplier name..." required />
                             </div>
                         </div>
 
                         <div class="row g-3 mb-3">
                             <div class="col-md-6">
                                 <label for="modalPhone" class="form-label fw-semibold">Phone</label>
-                                <input
-                                    type="text"
-                                    class="form-control"
-                                    id="modalPhone"
-                                    name="phone"
-                                    placeholder="Enter phone number..."
-                                />
+                                <input type="text" class="form-control" id="modalPhone" name="phone"
+                                    placeholder="Enter phone number..." />
                             </div>
                             <div class="col-md-6">
                                 <label for="modalEmail" class="form-label fw-semibold">Email</label>
-                                <input
-                                    type="email"
-                                    class="form-control"
-                                    id="modalEmail"
-                                    name="email"
-                                    placeholder="Enter email address..."
-                                />
+                                <input type="email" class="form-control" id="modalEmail" name="email"
+                                    placeholder="Enter email address..." />
                             </div>
                         </div>
 
                         <div>
                             <label for="modalAddress" class="form-label fw-semibold">Address</label>
-                            <textarea
-                                class="form-control"
-                                id="modalAddress"
-                                name="address"
-                                rows="3"
-                                placeholder="Enter supplier address..."
-                            ></textarea>
+                            <textarea class="form-control" id="modalAddress" name="address" rows="3"
+                                placeholder="Enter supplier address..."></textarea>
                         </div>
                     </div>
 
@@ -283,15 +252,15 @@
     </div>
 
     <script>
-        document.addEventListener('DOMContentLoaded', function () {
+        document.addEventListener('DOMContentLoaded', function() {
             const searchInput = document.getElementById('liveSearchInput');
             const searchForm = document.getElementById('autoSearchForm');
             const listWrap = document.getElementById('listWrap');
             let timer = null;
 
             /* =====================================================
-       LIVE SEARCH (no page reload)
-       ===================================================== */
+               LIVE SEARCH (no page reload)
+               ===================================================== */
 
             // Load a URL in the background and replace only the table
             function loadList(url) {
@@ -321,19 +290,19 @@
             }
 
             // Search when the user stops typing
-            searchInput.addEventListener('input', function () {
+            searchInput.addEventListener('input', function() {
                 clearTimeout(timer);
                 timer = setTimeout(searchNow, 300);
             });
 
             // Enter key: search without reloading
-            searchForm.addEventListener('submit', function (e) {
+            searchForm.addEventListener('submit', function(e) {
                 e.preventDefault();
                 searchNow();
             });
 
             // Pagination links: load the next page without reloading
-            listWrap.addEventListener('click', function (e) {
+            listWrap.addEventListener('click', function(e) {
                 const link = e.target.closest('.pagination a');
                 if (!link) return;
                 e.preventDefault();
@@ -341,10 +310,10 @@
             });
 
             /* =====================================================
-       EDIT BUTTON
-       Listens on the whole page (document), NOT on each button,
-       so it keeps working after the live search replaces the table.
-       ===================================================== */
+               EDIT BUTTON
+               Listens on the whole page (document), NOT on each button,
+               so it keeps working after the live search replaces the table.
+               ===================================================== */
             const editModal = new bootstrap.Modal(document.getElementById('editSupplierModal'));
             const editForm = document.getElementById('editSupplierForm');
             const originalNameInput = document.getElementById('modalOriginalName');
@@ -353,7 +322,7 @@
             const emailInput = document.getElementById('modalEmail');
             const addressInput = document.getElementById('modalAddress');
 
-            document.addEventListener('click', function (e) {
+            document.addEventListener('click', function(e) {
                 const button = e.target.closest('.edit-supplier-btn');
                 if (!button) return;
 

@@ -233,10 +233,10 @@
                 @csrf
                 <div class="card-header d-flex align-items-center justify-content-between bg-white">
                     <h5 class="fw-bold text-secondary fs-6 mb-0 text-start">Product List</h5>
-                    <button type="submit" class="btn btn-danger btn-sm rounded-2 d-none" id="bulkDeleteBtn"
+                    {{-- <button type="submit" class="btn btn-danger btn-sm rounded-2 d-none" id="bulkDeleteBtn"
                         onclick="return confirm('Are you sure you want to delete selected items?');">
                         <i class="fa-solid fa-trash"></i> Delete Selected
-                    </button>
+                    </button> --}}
                 </div>
 
                 <div class="card-body p-0">
