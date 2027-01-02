@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Purchases - Store Manager')
-
+{{-- index.blade.php --}}
 @section('content')
     <style>
         .menu-toggle .chevron {
@@ -9,6 +9,7 @@
             font-size: 0.75rem;
             transition: transform 0.25s;
         }
+
         .menu-toggle[aria-expanded='true'] .chevron {
             transform: rotate(180deg);
         }
@@ -20,9 +21,10 @@
 
         /* printing from the popup: print ONLY the invoice */
         @media print {
-            body > *:not(#purchaseDetailModal) {
+            body>*:not(#purchaseDetailModal) {
                 display: none !important;
             }
+
             .modal-backdrop {
                 display: none !important;
             }
@@ -39,27 +41,32 @@
                 display: block !important;
                 overflow: visible !important;
             }
+
             #purchaseDetailModal .modal-dialog {
                 max-width: 100% !important;
                 margin: 0 !important;
                 height: auto !important;
                 min-height: 0 !important;
             }
+
             #purchaseDetailModal .modal-content {
                 border: 0 !important;
                 border-radius: 0 !important;
                 box-shadow: none !important;
                 background: #fff !important;
             }
+
             #purchaseDetailModal .modal-body {
                 overflow: visible !important;
                 padding: 0 !important;
             }
+
             #purchaseModalBody #invoice-area {
                 border: 0 !important;
                 border-radius: 0 !important;
                 padding: 12mm !important;
             }
+
             .d-print-none {
                 display: none !important;
             }
@@ -68,6 +75,7 @@
                 -webkit-print-color-adjust: exact;
                 print-color-adjust: exact;
             }
+
             @page {
                 margin: 0;
             }
@@ -75,14 +83,23 @@
     </style>
 
     @php
-        $filterKeys = ['reference_no', 'supplier_id', 'branch_id', 'warehouse_id', 'payment_status', 'start_date', 'end_date', 'day'];
-        $activeFilters = collect(request()->only($filterKeys))->filter(fn ($v) => $v !== null && $v !== '')->count();
+        $filterKeys = [
+            'reference_no',
+            'supplier_id',
+            'branch_id',
+            'warehouse_id',
+            'payment_status',
+            'start_date',
+            'end_date',
+            'day',
+        ];
+        $activeFilters = collect(request()->only($filterKeys))->filter(fn($v) => $v !== null && $v !== '')->count();
     @endphp
-        @php
-            $sumTotal = $purchases->sum(fn ($s) => (float) ($s->grand_total));
-            $sumPaid = $purchases->sum(fn ($s) => (float) ($s->paid));
-            $sumBalance = $purchases->sum(fn ($s) => (float) ($s->balance));
-        @endphp
+    @php
+        $sumTotal = $purchases->sum(fn($s) => (float) $s->grand_total);
+        $sumPaid = $purchases->sum(fn($s) => (float) $s->paid);
+        $sumBalance = $purchases->sum(fn($s) => (float) $s->balance);
+    @endphp
     <!-- ================= Filter Panel ================= -->
     <div class="card mb-1 border-0 shadow-sm">
         <div class="card-header d-flex align-items-center justify-content-between bg-white">
@@ -98,11 +115,8 @@
                     @endif
                 </span>
                 <div class="dropdown">
-                    <button
-                        class="btn btn-outline-secondary btn-sm dropdown-toggle"
-                        type="button"
-                        data-bs-toggle="dropdown"
-                    >
+                    <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button"
+                        data-bs-toggle="dropdown">
                         <i class="fa-solid fa-bolt me-1"></i> Actions
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end shadow-sm">
@@ -117,24 +131,15 @@
                             </button>
                         </li>
                         <li>
-                            <button
-                                type="button"
-                                class="dropdown-item"
-                                data-bs-toggle="modal"
-                                data-bs-target="#importExcelModal"
-                            >
+                            <button type="button" class="dropdown-item" data-bs-toggle="modal"
+                                data-bs-target="#importExcelModal">
                                 <i class="fa-solid fa-file-arrow-up me-2"></i> Import From Excel/CSV
                             </button>
                         </li>
                     </ul>
                 </div>
-                <button
-                    class="menu-toggle btn btn-sm btn-outline-secondary"
-                    type="button"
-                    data-bs-toggle="collapse"
-                    data-bs-target="#filterPanel"
-                    aria-expanded="{{ $activeFilters ? 'true' : 'false' }}"
-                >
+                <button class="menu-toggle btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse"
+                    data-bs-target="#filterPanel" aria-expanded="{{ $activeFilters ? 'true' : 'false' }}">
                     <i class="fa-solid fa-sliders me-1"></i>
                     <i class="bi bi-chevron-down chevron"></i>
                 </button>
@@ -151,13 +156,8 @@
                     <div class="row g-3">
                         <div class="col-md-4">
                             <label class="form-label fw-semibold">Reference No</label>
-                            <input
-                                type="text"
-                                name="reference_no"
-                                class="form-control"
-                                placeholder="e.g. PUR-00012"
-                                value="{{ request('reference_no') }}"
-                            />
+                            <input type="text" name="reference_no" class="form-control" placeholder="e.g. PUR-00012"
+                                value="{{ request('reference_no') }}" />
                         </div>
 
                         <div class="col-md-4">
@@ -165,10 +165,8 @@
                             <select name="supplier_id" class="form-select js-example-basic-single">
                                 <option value="">Select Supplier</option>
                                 @foreach ($suppliers as $supplier)
-                                    <option
-                                        value="{{ $supplier->id }}"
-                                        {{ request('supplier_id') == $supplier->id ? 'selected' : '' }}
-                                    >
+                                    <option value="{{ $supplier->id }}"
+                                        {{ request('supplier_id') == $supplier->id ? 'selected' : '' }}>
                                         {{ $supplier->name }}
                                     </option>
                                 @endforeach
@@ -196,10 +194,8 @@
                             <select name="branch_id" class="form-select js-example-basic-single">
                                 <option value="">Select Branch</option>
                                 @foreach ($branches as $branch)
-                                    <option
-                                        value="{{ $branch->id }}"
-                                        {{ request('branch_id') == $branch->id ? 'selected' : '' }}
-                                    >
+                                    <option value="{{ $branch->id }}"
+                                        {{ request('branch_id') == $branch->id ? 'selected' : '' }}>
                                         {{ $branch->name }}
                                     </option>
                                 @endforeach
@@ -211,10 +207,8 @@
                             <select name="warehouse_id" class="form-select js-example-basic-single">
                                 <option value="">Select Warehouse</option>
                                 @foreach ($warehouses as $warehouse)
-                                    <option
-                                        value="{{ $warehouse->id }}"
-                                        {{ request('warehouse_id') == $warehouse->id ? 'selected' : '' }}
-                                    >
+                                    <option value="{{ $warehouse->id }}"
+                                        {{ request('warehouse_id') == $warehouse->id ? 'selected' : '' }}>
                                         {{ $warehouse->name }}
                                     </option>
                                 @endforeach
@@ -243,24 +237,14 @@
 
                         <div class="col-md-4">
                             <label class="form-label fw-semibold">Start Date</label>
-                            <input
-                                type="date"
-                                name="start_date"
-                                id="startDate"
-                                class="form-control"
-                                value="{{ request('start_date') }}"
-                            />
+                            <input type="date" name="start_date" id="startDate" class="form-control"
+                                value="{{ request('start_date') }}" />
                         </div>
 
                         <div class="col-md-4">
                             <label class="form-label fw-semibold">End Date</label>
-                            <input
-                                type="date"
-                                name="end_date"
-                                id="endDate"
-                                class="form-control"
-                                value="{{ request('end_date') }}"
-                            />
+                            <input type="date" name="end_date" id="endDate" class="form-control"
+                                value="{{ request('end_date') }}" />
                         </div>
                     </div>
 
@@ -268,10 +252,8 @@
                         <button type="submit" class="btn btn-primary">
                             <i class="fa-solid fa-magnifying-glass me-1"></i> Submit
                         </button>
-                        <a
-                            href="{{ route('purchases.index', ['per_page' => request('per_page', 10)]) }}"
-                            class="btn btn-outline-secondary"
-                        >
+                        <a href="{{ route('purchases.index', ['per_page' => request('per_page', 10)]) }}"
+                            class="btn btn-outline-secondary">
                             <i class="fa-solid fa-rotate-left me-1"></i> Reset
                         </a>
                     </div>
@@ -289,12 +271,8 @@
                 <!-- Show Per Page Dropdown -->
                 <div class="d-flex align-items-center col-auto gap-2">
                     <label for="perPageSelect" class="fw-semibold text-secondary small mb-0">Show</label>
-                    <select
-                        id="perPageSelect"
-                        class="form-select form-select-sm"
-                        style="width: 80px"
-                        onchange="changePerPage(this.value)"
-                    >
+                    <select id="perPageSelect" class="form-select form-select-sm" style="width: 80px"
+                        onchange="changePerPage(this.value)">
                         <option value="10" {{ request('per_page', '10') == '10' ? 'selected' : '' }}>10</option>
                         <option value="25" {{ request('per_page') == '25' ? 'selected' : '' }}>25</option>
                         <option value="50" {{ request('per_page') == '50' ? 'selected' : '' }}>50</option>
@@ -316,21 +294,13 @@
                             <span class="input-group-text border-end-0 bg-white">
                                 <i class="fa-solid fa-magnifying-glass text-muted"></i>
                             </span>
-                            <input
-                                type="text"
-                                name="search"
-                                id="liveSearchInput"
+                            <input type="text" name="search" id="liveSearchInput"
                                 class="form-control border-start-0 ps-0"
                                 placeholder="Search by reference no, supplier or branch..."
-                                value="{{ request('search') }}"
-                                autocomplete="off"
-                            />
-                            <button
-                                type="button"
-                                id="clearSearchBtn"
+                                value="{{ request('search') }}" autocomplete="off" />
+                            <button type="button" id="clearSearchBtn"
                                 class="input-group-text bg-white border-start-0 text-muted {{ request('search') ? '' : 'd-none' }}"
-                                title="Clear search"
-                            >
+                                title="Clear search">
                                 <i class="fa-solid fa-xmark"></i>
                             </button>
                         </div>
@@ -345,12 +315,8 @@
                 @csrf
                 <div class="card-header d-flex align-items-center justify-content-between bg-white">
                     <h5 class="fw-bold text-secondary fs-6 mb-0 text-start">List Purchases</h5>
-                    <button
-                        type="submit"
-                        class="btn btn-danger btn-sm rounded-2 d-none"
-                        id="bulkDeleteBtn"
-                        onclick="return confirm('Are you sure you want to delete selected items?');"
-                    >
+                    <button type="submit" class="btn btn-danger btn-sm rounded-2 d-none" id="bulkDeleteBtn"
+                        onclick="return confirm('Are you sure you want to delete selected items?');">
                         <i class="fa-solid fa-trash me-1"></i> Delete Selected
                     </button>
                 </div>
@@ -380,24 +346,19 @@
                                 @forelse ($purchases as $purchase)
                                     <tr>
                                         <td class="ps-3">
-                                            <input
-                                                class="form-check-input purchase-checkbox"
-                                                type="checkbox"
-                                                name="selected_purchases[]"
-                                                value="{{ $purchase->id }}"
-                                            />
+                                            <input class="form-check-input purchase-checkbox" type="checkbox"
+                                                name="selected_purchases[]" value="{{ $purchase->id }}" />
                                         </td>
                                         <td>
-                                            <span class="fw-semibold text-dark">{{ $purchase->reference_no ?? '#' . $purchase->id }}</span>
+                                            <span
+                                                class="fw-semibold text-dark">{{ $purchase->reference_no ?? '#' . $purchase->id }}</span>
                                         </td>
                                         <td>{{ \Carbon\Carbon::parse($purchase->date)->format('M d, Y') }}</td>
                                         <td>
                                             {{-- opens the invoice popup (the href is only a fallback if JavaScript fails) --}}
-                                            <a
-                                                href="{{ route('purchases.show', $purchase->id) }}"
+                                            <a href="{{ route('purchases.show', $purchase->id) }}"
                                                 class="fw-semibold text-decoration-none view-purchase-btn"
-                                                data-url="{{ route('purchases.show', $purchase->id) }}"
-                                            >
+                                                data-url="{{ route('purchases.show', $purchase->id) }}">
                                                 {{ $purchase->supplier->name ?? 'N/A' }}
                                             </a>
                                         </td>
@@ -408,7 +369,8 @@
                                             @endif
                                         </td>
                                         <td class="text-end">
-                                            <strong class="text-dark">${{ number_format($purchase->total_amount, 2) }}</strong>
+                                            <strong
+                                                class="text-dark">${{ number_format($purchase->total_amount, 2) }}</strong>
                                         </td>
                                         <td class="text-success fw-bold text-end">
                                             ${{ number_format($purchase->paid ?? 0, 2) }}
@@ -418,7 +380,8 @@
                                         </td>
                                         <td class="text-center">
                                             @php $status = $purchase->status ?? 'completed'; @endphp
-                                            <span class="badge rounded-pill {{ $status === 'completed' ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary' }}">
+                                            <span
+                                                class="badge rounded-pill {{ $status === 'completed' ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary' }}">
                                                 {{ ucfirst($status) }}
                                             </span>
                                         </td>
@@ -426,54 +389,43 @@
                                             @php $pay = $purchase->payment_status ?? 'pending'; @endphp
                                             <span
                                                 class="badge rounded-pill
-                                        {{ $pay === 'paid' ? 'bg-success-subtle text-success' : ($pay === 'partial' ? 'bg-warning-subtle text-warning' : 'bg-danger-subtle text-danger') }}"
-                                            >
+                                        {{ $pay === 'paid' ? 'bg-success-subtle text-success' : ($pay === 'partial' ? 'bg-warning-subtle text-warning' : 'bg-danger-subtle text-danger') }}">
                                                 {{ ucfirst($pay) }}
                                             </span>
                                         </td>
                                         <td>{{ $purchase->user->name ?? 'System' }}</td>
                                         <td class="text-center">
                                             <div class="dropdown">
-                                                <button
-                                                    class="btn btn-sm btn-outline-secondary dropdown-toggle px-3"
-                                                    type="button"
-                                                    data-bs-toggle="dropdown"
-                                                >
+                                                <button class="btn btn-sm btn-outline-secondary dropdown-toggle px-3"
+                                                    type="button" data-bs-toggle="dropdown">
                                                     Action
                                                 </button>
                                                 <ul class="dropdown-menu dropdown-menu-end">
                                                     <li>
-                                                        <a
-                                                            href="{{ route('purchases.show', $purchase->id) }}"
+                                                        <a href="{{ route('purchases.show', $purchase->id) }}"
                                                             class="dropdown-item view-purchase-btn"
-                                                            data-url="{{ route('purchases.show', $purchase->id) }}"
-                                                        >
+                                                            data-url="{{ route('purchases.show', $purchase->id) }}">
                                                             <i class="fa-solid fa-eye me-2"></i>View Purchase
                                                         </a>
                                                     </li>
                                                     <li>
-                                                        <a
-                                                            href="{{ route('purchases.payments', $purchase->id) }}"
-                                                            class="dropdown-item"
-                                                        >
+                                                        <a href="{{ route('purchases.payments', $purchase->id) }}"
+                                                            class="dropdown-item">
                                                             <i class="fa-solid fa-money-bill-wave me-2"></i> Payments
                                                         </a>
                                                     </li>
                                                     <li>
-                                                        <a
-                                                            href="{{ route('purchases.edit', $purchase->id) }}"
-                                                            class="dropdown-item"
-                                                        >
+                                                        <a href="{{ route('purchases.edit', $purchase->id) }}"
+                                                            class="dropdown-item">
                                                             <i class="fa-solid fa-pen-to-square me-2"></i> Edit Purchase
                                                         </a>
                                                     </li>
-                                                    <li><hr class="dropdown-divider" /></li>
                                                     <li>
-                                                        <button
-                                                            type="button"
-                                                            class="dropdown-item text-danger"
-                                                            onclick="confirmDelete({{ $purchase->id }}, '{{ $purchase->reference_no ?? ('Purchase #' . $purchase->id) }}')"
-                                                        >
+                                                        <hr class="dropdown-divider" />
+                                                    </li>
+                                                    <li>
+                                                        <button type="button" class="dropdown-item text-danger"
+                                                            onclick="confirmDelete({{ $purchase->id }}, '{{ $purchase->reference_no ?? 'Purchase #' . $purchase->id }}')">
                                                             <i class="fa-solid fa-trash me-2"></i> Delete
                                                         </button>
                                                     </li>
@@ -498,7 +450,7 @@
                                     <th>Date</th>
                                     <th>Supplier</th>
                                     <th>Branch / Warehouse</th>
-                                    <th class="text-end">${{ number_format($sumTotal , 2) }}</th>
+                                    <th class="text-end">${{ number_format($sumTotal, 2) }}</th>
                                     <th class="text-end">${{ number_format($sumPaid) }}</th>
                                     <th class="text-end">${{ number_format($sumBalance) }}</th>
                                     <th class="text-center">Status</th>
@@ -515,7 +467,8 @@
                     <div class="card-footer border-top-0 bg-white py-3">
                         <div class="d-flex justify-content-between align-items-center">
                             <div class="small text-muted">
-                                Showing {{ $purchases->firstItem() }} to {{ $purchases->lastItem() }} of {{ $purchases->total() }} results
+                                Showing {{ $purchases->firstItem() }} to {{ $purchases->lastItem() }} of
+                                {{ $purchases->total() }} results
                             </div>
                             <div>{{ $purchases->appends(request()->query())->links('pagination::bootstrap-4') }}</div>
                         </div>
@@ -605,7 +558,7 @@
     </div>
 
     <script>
-        document.addEventListener('DOMContentLoaded', function () {
+        document.addEventListener('DOMContentLoaded', function() {
             const wrap = document.getElementById('listWrap');
             const searchInput = document.getElementById('liveSearchInput');
             const searchForm = document.getElementById('autoSearchForm');
@@ -620,7 +573,7 @@
             let currentRequest = null; // AbortController of the newest request
 
             /* 1. Load the list in the background (no page refresh)
-       mode: 'replace' = typing, 'push' = pagination, 'none' = back button */
+               mode: 'replace' = typing, 'push' = pagination, 'none' = back button */
             async function loadList(url, mode) {
                 if (currentRequest) currentRequest.abort();
                 const request = (currentRequest = new AbortController());
@@ -630,7 +583,9 @@
 
                 try {
                     const res = await fetch(url, {
-                        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                        headers: {
+                            'X-Requested-With': 'XMLHttpRequest'
+                        },
                         signal: request.signal,
                     });
                     if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -654,9 +609,10 @@
             /* Build a URL from the CURRENT address, changing only what we need */
             function urlWith(changes) {
                 const u = new URL(window.location.href);
-                Object.keys(changes).forEach(function (key) {
+                Object.keys(changes).forEach(function(key) {
                     const value = changes[key];
-                    value === null || value === '' ? u.searchParams.delete(key) : u.searchParams.set(key, value);
+                    value === null || value === '' ? u.searchParams.delete(key) : u.searchParams.set(key,
+                        value);
                 });
                 u.searchParams.delete('page');
                 return u.toString();
@@ -666,22 +622,24 @@
             function runSearch() {
                 const text = searchInput.value.trim();
                 clearBtn.classList.toggle('d-none', text === '');
-                loadList(urlWith({ search: text }), 'replace');
+                loadList(urlWith({
+                    search: text
+                }), 'replace');
             }
 
-            searchInput.addEventListener('input', function () {
+            searchInput.addEventListener('input', function() {
                 clearBtn.classList.toggle('d-none', searchInput.value.trim() === '');
                 clearTimeout(timer);
                 timer = setTimeout(runSearch, 300);
             });
 
-            searchForm.addEventListener('submit', function (e) {
+            searchForm.addEventListener('submit', function(e) {
                 e.preventDefault();
                 clearTimeout(timer);
                 runSearch();
             });
 
-            clearBtn.addEventListener('click', function () {
+            clearBtn.addEventListener('click', function() {
                 searchInput.value = '';
                 searchInput.focus();
                 clearTimeout(timer);
@@ -689,26 +647,31 @@
             });
 
             /* 3. Per-page dropdown + pagination links + back button */
-            window.changePerPage = function (value) {
-                loadList(urlWith({ per_page: value }), 'push');
+            window.changePerPage = function(value) {
+                loadList(urlWith({
+                    per_page: value
+                }), 'push');
             };
 
-            wrap.addEventListener('click', function (e) {
+            wrap.addEventListener('click', function(e) {
                 const link = e.target.closest('.pagination a');
                 if (link) {
                     e.preventDefault();
                     loadList(link.href, 'push');
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                    window.scrollTo({
+                        top: 0,
+                        behavior: 'smooth'
+                    });
                 }
             });
 
-            window.addEventListener('popstate', function () {
+            window.addEventListener('popstate', function() {
                 loadList(window.location.href, 'none');
             });
 
             /* 4. Filter panel: normal submit, but carry the latest search text + page size */
             if (filterForm) {
-                filterForm.addEventListener('submit', function () {
+                filterForm.addEventListener('submit', function() {
                     filterForm.elements['search'].value = searchInput.value.trim();
                     filterForm.elements['per_page'].value = perPageSelect.value;
                 });
@@ -718,14 +681,14 @@
             const startDate = document.getElementById('startDate');
             const endDate = document.getElementById('endDate');
             if (dayFilter && startDate && endDate) {
-                dayFilter.addEventListener('change', function () {
+                dayFilter.addEventListener('change', function() {
                     if (this.value) {
                         startDate.value = '';
                         endDate.value = '';
                     }
                 });
-                [startDate, endDate].forEach(function (el) {
-                    el.addEventListener('change', function () {
+                [startDate, endDate].forEach(function(el) {
+                    el.addEventListener('change', function() {
                         dayFilter.value = '';
                     });
                 });
@@ -738,9 +701,10 @@
                 if (btn) btn.classList.toggle('d-none', checked === 0);
             }
 
-            wrap.addEventListener('change', function (e) {
+            wrap.addEventListener('change', function(e) {
                 if (e.target.id === 'selectAll') {
-                    document.querySelectorAll('.purchase-checkbox').forEach((cb) => (cb.checked = e.target.checked));
+                    document.querySelectorAll('.purchase-checkbox').forEach((cb) => (cb.checked = e.target
+                        .checked));
                     toggleBulkState();
                 } else if (e.target.classList.contains('purchase-checkbox')) {
                     toggleBulkState();
@@ -750,7 +714,7 @@
             /* 6. Invoice popup: loads purchases.show and shows only its #invoice-area */
             let lastClick = 0; // ignore an old answer if another invoice was clicked quickly
 
-            document.addEventListener('click', function (e) {
+            document.addEventListener('click', function(e) {
                 const button = e.target.closest('.view-purchase-btn');
                 if (!button) return;
                 e.preventDefault();
@@ -758,7 +722,8 @@
                 const thisClick = ++lastClick;
                 const body = document.getElementById('purchaseModalBody');
                 document.getElementById('purchaseModalFull').href = button.dataset.url;
-                body.innerHTML = '<div class="text-center py-5"><div class="spinner-border text-primary"></div></div>';
+                body.innerHTML =
+                    '<div class="text-center py-5"><div class="spinner-border text-primary"></div></div>';
                 detailModal.show();
 
                 fetch(button.dataset.url)
@@ -801,7 +766,10 @@
                 <i class="fa-solid fa-triangle-exclamation me-2"></i>Please select at least one purchase to export.
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
             </div>`;
-                container.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                container.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'center'
+                });
                 return;
             }
 

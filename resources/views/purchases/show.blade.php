@@ -1,11 +1,12 @@
 @extends('layouts.app')
 
-@section('title', 'Purchase '.$purchase->reference_no)
+@section('title', 'Purchase ' . $purchase->reference_no)
 
 @section('content')
     @push('styles')
         <style>
             @media print {
+
                 /* hide everything except the invoice */
                 .app-sidebar,
                 .topbar,
@@ -18,6 +19,7 @@
                 .app-main {
                     margin-left: 0 !important;
                 }
+
                 .main-content {
                     padding: 0 !important;
                 }
@@ -27,11 +29,13 @@
                 body {
                     background: #fff !important;
                 }
+
                 #invoice-area {
                     box-shadow: none !important;
                     border: 0 !important;
                     border-radius: 0 !important;
-                    padding: 15mm !important; /* page margin, since @page margin is 0 */
+                    padding: 15mm !important;
+                    /* page margin, since @page margin is 0 */
                 }
 
                 /* keep badge and table colours */
@@ -76,7 +80,8 @@
                 <div class="text-muted">{{ \Carbon\Carbon::parse($purchase->date)->format('d/m/Y H:i') }}</div>
             </div>
             <div class="text-end">
-                <span class="badge {{ $badge }} fs-6 px-3 py-2">{{ ucfirst($purchase->payment_status ?? 'pending') }}</span>
+                <span
+                    class="badge {{ $badge }} fs-6 px-3 py-2">{{ ucfirst($purchase->payment_status ?? 'pending') }}</span>
             </div>
         </div>
 
